@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MobileBuyback.Api/MobileBuyback.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MobileBuyback.Tests/MobileBuyback.Tests.csproj" />
+  </Folder>
+</Solution>

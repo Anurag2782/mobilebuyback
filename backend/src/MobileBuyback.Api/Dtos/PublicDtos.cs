@@ -1,0 +1,49 @@
+using System.ComponentModel.DataAnnotations;
+using MobileBuyback.Api.Domain.Enums;
+
+namespace MobileBuyback.Api.Dtos;
+
+public record BrandDto(int Id, string Name, string Slug);
+public record DeviceDto(int Id, int BrandId, string BrandName, string Name, string Slug, int? ReleaseYear, string? Description);
+public record VariantDto(int Id, int RamGb, int StorageGb, string Label);
+public record OptionDto(int Id, string Code, string Label, string? Description);
+public record QuestionDto(int Id, string Code, string Text, string? HelpText, QuestionCategory Category,
+    SelectionType SelectionType, bool IsRequired, IReadOnlyList<OptionDto> Options);
+
+public class CalculateQuoteRequest
+{
+    [Range(1, int.MaxValue)] public int VariantId { get; set; }
+    [Required, MaxLength(60)] public List<int> OptionIds { get; set; } = new();
+}
+
+public record QuoteLineDto(string Question, string Label, decimal Amount);
+
+public record QuoteResponse(
+    int VariantId, string Brand, string Model, int RamGb, int StorageGb,
+    QuoteOutcome Outcome, decimal BaseValue,
+    IReadOnlyList<QuoteLineDto> Deductions, IReadOnlyList<QuoteLineDto> Bonuses,
+    decimal TotalDeductions, decimal TotalBonuses, decimal? EstimatedValue,
+    IReadOnlyList<string> Warnings, IReadOnlyList<string> IneligibleReasons,
+    bool DeductionCapApplied, bool BonusCapApplied, string Disclaimer);
+
+/// <summary>JSON sent in the "payload" part of the multipart submission.</summary>
+public class SubmitRequestPayload
+{
+    [Required, StringLength(100, MinimumLength = 2)] public string CustomerName { get; set; } = "";
+    [Required, StringLength(20)] public string Mobile { get; set; } = "";
+    [Required, StringLength(100, MinimumLength = 2)] public string City { get; set; } = "";
+    [Range(1, int.MaxValue)] public int VariantId { get; set; }
+    [Required, MaxLength(60)] public List<int> OptionIds { get; set; } = new();
+    /// <summary>The estimate the customer saw. If the server now calculates something else we ask them to review it.</summary>
+    public decimal? ExpectedEstimate { get; set; }
+    public bool ConsentAccepted { get; set; }
+    /// <summary>Only when the customer chooses home pickup instead of visiting the shop.</summary>
+    public PickupRequestDto? Pickup { get; set; }
+}
+
+public record SubmissionResponse(
+    string Reference, string StatusToken, string Device, decimal EstimatedValue, QuoteOutcome Outcome,
+    IReadOnlyList<string> Warnings, string Disclaimer, string NextSteps,
+    string ShopName, string ShopPhone, string ShopAddress, PickupSummaryDto? Pickup);
+
+public record RequestStatusResponse(string Reference, string Device, RequestStatus Status, decimal EstimatedValue, decimal? FinalOfferAmount);

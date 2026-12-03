@@ -1,0 +1,491 @@
+{
+  "AppliedRule": {
+    "amount": "number",
+    "applied": "boolean",
+    "kind": "enum",
+    "note": "string?",
+    "ruleId": "number",
+    "ruleName": "string",
+    "ruleValue": "number",
+    "valueKind": "enum"
+  },
+  "Brand": {
+    "id": "number",
+    "name": "string",
+    "slug": "string"
+  },
+  "BrandAdmin": {
+    "id": "number",
+    "isActive": "boolean",
+    "modelCount": "number",
+    "name": "string",
+    "slug": "string",
+    "sortOrder": "number"
+  },
+  "DashboardCounts": {
+    "accepted": "number",
+    "cancelled": "number",
+    "completed": "number",
+    "new": "number",
+    "offerMade": "number",
+    "pendingPickups": "number",
+    "rejected": "number",
+    "total": "number",
+    "underReview": "number"
+  },
+  "DashboardResponse": {
+    "counts": "object:DashboardCounts",
+    "recent": "array:object:RequestListItem"
+  },
+  "Device": {
+    "brandId": "number",
+    "brandName": "string",
+    "description": "string?",
+    "id": "number",
+    "name": "string",
+    "releaseYear": "number?",
+    "slug": "string"
+  },
+  "DeviceAdmin": {
+    "brandId": "number",
+    "brandName": "string",
+    "description": "string?",
+    "id": "number",
+    "isActive": "boolean",
+    "name": "string",
+    "releaseYear": "number?",
+    "slug": "string",
+    "variantCount": "number"
+  },
+  "HistoryEntry": {
+    "at": "string",
+    "changedByAdminId": "number?",
+    "fromStatus": "enum?",
+    "note": "string?",
+    "toStatus": "enum"
+  },
+  "ImportApply": {
+    "created": "number",
+    "newBrands": "number",
+    "newModels": "number",
+    "unchanged": "number",
+    "updated": "number"
+  },
+  "ImportPreview": {
+    "fileErrors": "array:string",
+    "rows": "array:object:ImportRow",
+    "summary": "object:ImportSummary"
+  },
+  "ImportRow": {
+    "action": "enum",
+    "brand": "string",
+    "messages": "array:string",
+    "model": "string",
+    "newValue": "number?",
+    "oldValue": "number?",
+    "ramGb": "number?",
+    "rowNumber": "number",
+    "storageGb": "number?"
+  },
+  "ImportSummary": {
+    "created": "number",
+    "errors": "number",
+    "newBrands": "number",
+    "newModels": "number",
+    "total": "number",
+    "unchanged": "number",
+    "updated": "number"
+  },
+  "LoginResponse": {
+    "displayName": "string",
+    "email": "string",
+    "expiresAtUtc": "string",
+    "token": "string"
+  },
+  "OptionAdmin": {
+    "code": "string",
+    "description": "string?",
+    "id": "number",
+    "isActive": "boolean",
+    "label": "string",
+    "questionId": "number",
+    "ruleCount": "number",
+    "sortOrder": "number"
+  },
+  "Paged": {
+    "items": "array:*",
+    "page": "number",
+    "pageSize": "number",
+    "totalCount": "number",
+    "totalPages": "number"
+  },
+  "PaymentInfo": {
+    "amount": "number",
+    "id": "number",
+    "method": "enum",
+    "notes": "string?",
+    "paidAt": "string",
+    "paymentReference": "string?"
+  },
+  "PaymentInput": {
+    "amount": "number",
+    "method": "enum",
+    "notes": "string?",
+    "paidAt": "string?",
+    "paymentReference": "string?"
+  },
+  "PhotoInfo": {
+    "contentType": "string",
+    "id": "number",
+    "originalFileName": "string",
+    "sizeBytes": "number"
+  },
+  "PickupDay": {
+    "date": "string",
+    "label": "string",
+    "slots": "array:object:PickupSlot"
+  },
+  "PickupInfo": {
+    "addressLine": "string",
+    "adminNote": "string?",
+    "confirmedAt": "string?",
+    "confirmedDate": "string?",
+    "confirmedSlotId": "string?",
+    "confirmedSlotLabel": "string?",
+    "id": "number",
+    "landmark": "string?",
+    "pincode": "string",
+    "preferredDate": "string",
+    "preferredSlotId": "string",
+    "preferredSlotLabel": "string",
+    "status": "enum"
+  },
+  "PickupListItem": {
+    "city": "string",
+    "createdAt": "string",
+    "customerMobile": "string",
+    "customerName": "string",
+    "device": "string",
+    "pickup": "object:PickupInfo",
+    "reference": "string",
+    "requestId": "number",
+    "requestStatus": "enum"
+  },
+  "PickupOptions": {
+    "days": "array:object:PickupDay",
+    "enabled": "boolean"
+  },
+  "PickupRequest": {
+    "addressLine": "string",
+    "date": "string",
+    "landmark": "string?",
+    "pincode": "string",
+    "slot": "string"
+  },
+  "PickupSettings": {
+    "minHoursBeforeSlot": "number",
+    "nextDayEnabled": "boolean",
+    "pickupEnabled": "boolean",
+    "sameDayCutoffHour": "number",
+    "sameDayEnabled": "boolean",
+    "slots": "array:string"
+  },
+  "PickupSlot": {
+    "id": "string",
+    "label": "string"
+  },
+  "PickupSummary": {
+    "addressLine": "string",
+    "date": "string",
+    "pincode": "string",
+    "slotLabel": "string",
+    "status": "enum"
+  },
+  "PincodeAdmin": {
+    "area": "string?",
+    "id": "number",
+    "isActive": "boolean",
+    "pincode": "string"
+  },
+  "PincodeCheck": {
+    "area": "string?",
+    "message": "string",
+    "pincode": "string",
+    "serviceable": "boolean"
+  },
+  "PincodeImportResult": {
+    "added": "number",
+    "alreadyPresent": "number",
+    "invalid": "array:string",
+    "reactivated": "number"
+  },
+  "PricingAudit": {
+    "action": "string",
+    "afterJson": "string?",
+    "at": "string",
+    "beforeJson": "string?",
+    "changedByAdminId": "number?",
+    "id": "number",
+    "pricingRuleId": "number?",
+    "pricingVersionAfter": "number"
+  },
+  "PricingRuleAdmin": {
+    "conditionOptionId": "number",
+    "customerMessage": "string?",
+    "deviceModelId": "number?",
+    "deviceModelName": "string?",
+    "effectiveFrom": "string",
+    "effectiveTo": "string?",
+    "id": "number",
+    "isActive": "boolean",
+    "kind": "enum",
+    "name": "string",
+    "optionLabel": "string",
+    "overlapGroup": "string?",
+    "questionText": "string",
+    "requiresConditionOptionId": "number?",
+    "requiresLabel": "string?",
+    "updatedAt": "string",
+    "value": "number",
+    "valueKind": "enum"
+  },
+  "PricingSettings": {
+    "disclaimer": "string",
+    "maxBonusAmount": "number?",
+    "maxBonusPercent": "number",
+    "maxDeductionAmount": "number?",
+    "maxDeductionPercent": "number",
+    "minimumEstimateAmount": "number",
+    "percentageBonusesEnabled": "boolean",
+    "pricingVersion": "number"
+  },
+  "Question": {
+    "category": "enum",
+    "code": "string",
+    "helpText": "string?",
+    "id": "number",
+    "isRequired": "boolean",
+    "options": "array:object:QuestionOption",
+    "selectionType": "enum",
+    "text": "string"
+  },
+  "QuestionAdmin": {
+    "category": "enum",
+    "code": "string",
+    "helpText": "string?",
+    "id": "number",
+    "isActive": "boolean",
+    "isRequired": "boolean",
+    "options": "array:object:OptionAdmin",
+    "selectionType": "enum",
+    "sortOrder": "number",
+    "text": "string"
+  },
+  "QuestionOption": {
+    "code": "string",
+    "description": "string?",
+    "id": "number",
+    "label": "string"
+  },
+  "Quote": {
+    "baseValue": "number",
+    "bonusCapApplied": "boolean",
+    "bonuses": "array:object:QuoteLine",
+    "brand": "string",
+    "deductionCapApplied": "boolean",
+    "deductions": "array:object:QuoteLine",
+    "disclaimer": "string",
+    "estimatedValue": "number?",
+    "ineligibleReasons": "array:string",
+    "model": "string",
+    "outcome": "enum",
+    "ramGb": "number",
+    "storageGb": "number",
+    "totalBonuses": "number",
+    "totalDeductions": "number",
+    "variantId": "number",
+    "warnings": "array:string"
+  },
+  "QuoteLine": {
+    "amount": "number",
+    "label": "string",
+    "question": "string"
+  },
+  "RequestDetail": {
+    "allowedStatuses": "array:enum",
+    "city": "string",
+    "consentAcceptedAt": "string",
+    "consentVersion": "string",
+    "createdAt": "string",
+    "customerMobile": "string",
+    "customerName": "string",
+    "estimatedAmount": "number",
+    "finalOfferAmount": "number?",
+    "finalOfferAt": "string?",
+    "finalOfferReason": "string?",
+    "history": "array:object:HistoryEntry",
+    "id": "number",
+    "internalNotes": "string?",
+    "payments": "array:object:PaymentInfo",
+    "photos": "array:object:PhotoInfo",
+    "pickup": "object:PickupInfo?",
+    "quote": "object:SnapshotView",
+    "reference": "string",
+    "status": "enum",
+    "totalPaid": "number"
+  },
+  "RequestListItem": {
+    "city": "string",
+    "createdAt": "string",
+    "customerMobile": "string",
+    "customerName": "string",
+    "device": "string",
+    "estimatedAmount": "number",
+    "finalOfferAmount": "number?",
+    "hasPickup": "boolean",
+    "id": "number",
+    "outcome": "enum",
+    "photoCount": "number",
+    "reference": "string",
+    "status": "enum"
+  },
+  "SaveBrand": {
+    "isActive": "boolean",
+    "name": "string",
+    "sortOrder": "number"
+  },
+  "SaveDevice": {
+    "brandId": "number",
+    "description": "string?",
+    "isActive": "boolean",
+    "name": "string",
+    "releaseYear": "number?"
+  },
+  "SaveOption": {
+    "description": "string?",
+    "isActive": "boolean",
+    "label": "string",
+    "sortOrder": "number"
+  },
+  "SavePickupSettings": {
+    "minHoursBeforeSlot": "number",
+    "nextDayEnabled": "boolean",
+    "pickupEnabled": "boolean",
+    "sameDayCutoffHour": "number",
+    "sameDayEnabled": "boolean",
+    "slots": "array:string"
+  },
+  "SavePincode": {
+    "area": "string?",
+    "isActive": "boolean",
+    "pincode": "string"
+  },
+  "SavePricingRule": {
+    "conditionOptionId": "number",
+    "customerMessage": "string?",
+    "deviceModelId": "number?",
+    "effectiveFrom": "string?",
+    "effectiveTo": "string?",
+    "isActive": "boolean",
+    "kind": "enum",
+    "name": "string",
+    "overlapGroup": "string?",
+    "requiresConditionOptionId": "number?",
+    "value": "number",
+    "valueKind": "enum"
+  },
+  "SavePricingSettings": {
+    "disclaimer": "string",
+    "maxBonusAmount": "number?",
+    "maxBonusPercent": "number",
+    "maxDeductionAmount": "number?",
+    "maxDeductionPercent": "number",
+    "minimumEstimateAmount": "number",
+    "percentageBonusesEnabled": "boolean"
+  },
+  "SaveQuestion": {
+    "category": "enum",
+    "helpText": "string?",
+    "isActive": "boolean",
+    "isRequired": "boolean",
+    "selectionType": "enum",
+    "sortOrder": "number",
+    "text": "string"
+  },
+  "SaveVariant": {
+    "baseBuybackValue": "number",
+    "deviceModelId": "number",
+    "isActive": "boolean",
+    "ramGb": "number",
+    "storageGb": "number"
+  },
+  "SnapshotAnswer": {
+    "optionCode": "string",
+    "optionLabel": "string",
+    "questionCode": "string",
+    "questionText": "string"
+  },
+  "SnapshotView": {
+    "answers": "array:object:SnapshotAnswer",
+    "baseValue": "number",
+    "brandName": "string",
+    "calculatedAt": "string",
+    "finalEstimate": "number",
+    "modelName": "string",
+    "outcome": "enum",
+    "pricingVersion": "number",
+    "ramGb": "number",
+    "rules": "array:object:AppliedRule",
+    "storageGb": "number",
+    "totalBonuses": "number",
+    "totalDeductions": "number",
+    "warnings": "array:string"
+  },
+  "Submission": {
+    "device": "string",
+    "disclaimer": "string",
+    "estimatedValue": "number",
+    "nextSteps": "string",
+    "outcome": "enum",
+    "pickup": "object:PickupSummary?",
+    "reference": "string",
+    "shopAddress": "string",
+    "shopName": "string",
+    "shopPhone": "string",
+    "statusToken": "string",
+    "warnings": "array:string"
+  },
+  "SubmitPayload": {
+    "city": "string",
+    "consentAccepted": "boolean",
+    "customerName": "string",
+    "expectedEstimate": "number?",
+    "mobile": "string",
+    "optionIds": "array:number",
+    "pickup": "object:PickupRequest?",
+    "variantId": "number"
+  },
+  "UpdatePickup": {
+    "confirmedDate": "string?",
+    "confirmedSlot": "string?",
+    "note": "string?",
+    "status": "enum"
+  },
+  "Variant": {
+    "id": "number",
+    "label": "string",
+    "ramGb": "number",
+    "storageGb": "number"
+  },
+  "VariantAdmin": {
+    "baseBuybackValue": "number",
+    "baseValueUpdatedAt": "string",
+    "brandName": "string",
+    "deviceModelId": "number",
+    "id": "number",
+    "isActive": "boolean",
+    "modelName": "string",
+    "ramGb": "number",
+    "storageGb": "number"
+  }
+}

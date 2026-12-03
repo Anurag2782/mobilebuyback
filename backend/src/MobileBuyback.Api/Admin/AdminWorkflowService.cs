@@ -1,0 +1,103 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using MobileBuyback.Api.Common;
+using MobileBuyback.Api.Data;
+using MobileBuyback.Api.Domain.Entities;
+using MobileBuyback.Api.Domain.Enums;
+using MobileBuyback.Api.Dtos;
+
+namespace MobileBuyback.Api.Admin;
+
+/// <summary>
+/// Final offer, status changes and payment records. Every change also writes a status-history row,
+/// and request + history + payment are saved together in one database transaction.
+/// </summary>
+public class AdminWorkflowService(AppDbContext db, AdminRequestService requests, TimeProvider time)
+{
+    private static string Rs(decimal v) => "Rs " + v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private async Task<BuybackRequest> LoadAsync(int id, CancellationToken ct) =>
+        await db.BuybackRequests.Include(r => r.Payments).FirstOrDefaultAsync(r => r.Id == id, ct)
+        ?? throw ApiException.NotFound("Request");
+
+    private static ApiException Refused(string field, IEnumerable<string> messages) =>
+        new(409, "Action not allowed", "This action is not allowed for the request in its current state.",
+            new Dictionary<string, string[]> { [field] = messages.ToArray() });
+
+    public async Task<RequestDetailDto> SetOfferAsync(int id, int adminId, decimal amount, string? reason, CancellationToken ct)
+    {
+        var r = await LoadAsync(id, ct);
+        if (!OfferRules.StatusAllows(r.Status))
+            throw Refused("status", new[] { $"A final offer cannot be changed while the request is {r.Status}." });
+        var problems = OfferRules.Validate(amount, r.EstimatedAmount, reason);
+        if (problems.Count > 0) throw ApiException.Validation("offer", problems.ToArray());
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var cleanReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        var from = r.Status;
+        var wasUpdate = r.FinalOfferAmount is not null;
+
+        r.FinalOfferAmount = amount;                 // EstimatedAmount stays untouched: both numbers are preserved
+        r.FinalOfferReason = cleanReason;
+        r.FinalOfferAt = now;
+        r.FinalOfferByAdminId = adminId;
+        r.Status = RequestStatus.OfferMade;
+        r.StatusHistory.Add(new RequestStatusHistory
+        {
+            FromStatus = from, ToStatus = RequestStatus.OfferMade, ChangedByAdminId = adminId,
+            Note = $"{(wasUpdate ? "Final offer updated to" : "Final offer made:")} {Rs(amount)} (estimate was {Rs(r.EstimatedAmount)})"
+                   + (cleanReason is null ? "" : $". Reason: {cleanReason}")
+        });
+        await db.SaveChangesAsync(ct);
+        return await requests.GetAsync(id, ct);
+    }
+
+    public async Task<RequestDetailDto> ChangeStatusAsync(int id, int adminId, RequestStatus to, string? note, CancellationToken ct)
+    {
+        var r = await LoadAsync(id, ct);
+        var paid = r.Payments.Sum(p => p.Amount);
+        var problems = StatusChangeRules.Validate(r.Status, to, note, r.FinalOfferAmount, paid);
+        if (problems.Count > 0) throw Refused("status", problems);
+
+        var from = r.Status;
+        r.Status = to;
+        r.StatusHistory.Add(new RequestStatusHistory
+        {
+            FromStatus = from, ToStatus = to, ChangedByAdminId = adminId,
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
+        });
+        await db.SaveChangesAsync(ct);
+        return await requests.GetAsync(id, ct);
+    }
+
+    public async Task<RequestDetailDto> AddPaymentAsync(int id, int adminId, AddPaymentRequest body, CancellationToken ct)
+    {
+        var r = await LoadAsync(id, ct);
+        if (!PaymentRules.StatusAllows(r.Status))
+            throw Refused("status", new[] { "Payments can only be recorded after the customer has accepted the offer." });
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var paidAt = PaymentRules.NormalizePaidAt(body.PaidAt, now);
+        var reference = string.IsNullOrWhiteSpace(body.PaymentReference) ? null : body.PaymentReference.Trim();
+        var problems = PaymentRules.Validate(body.Amount, body.Method, reference, paidAt, now, r.FinalOfferAmount,
+            r.Payments.Sum(p => p.Amount));
+        if (problems.Count > 0) throw ApiException.Validation("payment", problems.ToArray());
+
+        // Protects against a double-click / retry recording the same transfer twice.
+        if (reference is not null && r.Payments.Any(p => string.Equals(p.PaymentReference, reference, StringComparison.OrdinalIgnoreCase)))
+            throw new ApiException(409, "Duplicate payment", "A payment with this reference is already recorded for this request.");
+
+        r.Payments.Add(new PaymentRecord
+        {
+            Amount = body.Amount, Method = body.Method, PaymentReference = reference, PaidAt = paidAt,
+            Notes = string.IsNullOrWhiteSpace(body.Notes) ? null : body.Notes.Trim(), RecordedByAdminId = adminId
+        });
+        r.StatusHistory.Add(new RequestStatusHistory
+        {
+            FromStatus = r.Status, ToStatus = r.Status, ChangedByAdminId = adminId,
+            Note = $"Payment recorded: {Rs(body.Amount)} by {body.Method}" + (reference is null ? "" : $" (ref {reference})")
+        });
+        await db.SaveChangesAsync(ct);
+        return await requests.GetAsync(id, ct);
+    }
+}

@@ -1,0 +1,4 @@
+# Future enhancements (not in the MVP)
+**Excluded from v1:** laptop buyback · payment gateway · market-price scraping · AI photo grading · IMEI blacklist APIs · automatic diagnostics · courier/rider tracking (pickup is a manual request only) · customer accounts · automatic WhatsApp/SMS · resale marketplace · inventory · multi-branch · analytics.
+
+**Worth doing next:** customer status page (API exists) · edit/void a wrong payment · strip photo EXIF/GPS · optimistic concurrency · staff accounts with roles · per-model question switches · delete/archive questions · alerts to the owner for new requests/pickups · data-retention tool (auto-delete old requests/photos/addresses) · printable receipt · uptime/disk monitoring · admin 2-factor login · pickup capacity limits per slot · pincode-wise pickup charges/slots.

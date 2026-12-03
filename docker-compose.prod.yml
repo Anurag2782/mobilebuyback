@@ -1,0 +1,94 @@
+# Production stack for ONE Ubuntu VPS.  Start with:  docker compose -f docker-compose.prod.yml --env-file .env up -d
+# Only Nginx publishes ports (80 and 443). PostgreSQL and the API are reachable only inside Docker's private networks.
+
+name: mbb
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data          # persistent: survives container rebuilds
+    networks: [private]                           # NOT published, NOT on the internet-facing network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    build: ./backend
+    image: mbb-api:latest
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      Jwt__Issuer: mobilebuyback
+      Jwt__Audience: mobilebuyback-admin
+      AdminSeed__Email: ${ADMIN_SEED_EMAIL}
+      AdminSeed__Password: ${ADMIN_SEED_PASSWORD}
+      Shop__Name: ${SHOP_NAME}
+      Shop__Phone: ${SHOP_PHONE}
+      Shop__Address: ${SHOP_ADDRESS}
+      Seed__SampleCatalogue: "false"
+      Uploads__Path: /app/uploads
+    volumes:
+      - uploads:/app/uploads                      # persistent customer photos
+    networks: [private, web]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /api/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \" 200 \" <&3'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  nginx:
+    build: ./frontend
+    image: mbb-web:latest
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      DOMAIN: ${DOMAIN}
+      NGINX_ENVSUBST_FILTER: DOMAIN               # only replace ${DOMAIN}; leave Nginx's own $variables alone
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/active:/etc/nginx/templates:ro      # chosen by scripts/init-letsencrypt.sh (http first, https after)
+      - certs:/etc/letsencrypt:ro
+      - acme:/var/www/certbot:ro
+    networks: [web]
+    # reload every 6 hours so renewed certificates are picked up
+    command: ["/bin/sh", "-c", "while :; do sleep 6h & wait $${!}; nginx -s reload; done & exec nginx -g 'daemon off;'"]
+
+  certbot:
+    image: certbot/certbot
+    restart: unless-stopped
+    volumes:
+      - certs:/etc/letsencrypt
+      - acme:/var/www/certbot
+    networks: [web]
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+
+networks:
+  private:
+    internal: true                                # no internet access, no published ports: database + API only
+  web: {}
+
+volumes:
+  pgdata:
+  uploads:
+  certs:
+  acme:

@@ -1,0 +1,151 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using MobileBuyback.Api.Common;
+using MobileBuyback.Api.Data;
+using MobileBuyback.Api.Domain.Entities;
+using MobileBuyback.Api.Domain.Enums;
+using MobileBuyback.Api.Dtos;
+using MobileBuyback.Api.Quotes;
+using MobileBuyback.Api.Valuation;
+
+namespace MobileBuyback.Api.Requests;
+
+public class ShopOptions
+{
+    public const string SectionName = "Shop";
+    public string Name { get; set; } = "TO BE CONFIGURED";
+    public string Phone { get; set; } = "TO BE CONFIGURED";
+    public string Address { get; set; } = "TO BE CONFIGURED";
+    public string PickupNextSteps { get; set; } =
+        "We have received your pickup request. The shop will call you to confirm the date and time. Please keep your phone, its charger and a valid ID ready.";
+    public string NextSteps { get; set; } =
+        "Please visit the shop with your phone, charger and a valid ID, or call the shop. Quote this reference number.";
+}
+
+public static class ConsentTerms { public const string CurrentVersion = "2026-06-v1"; }
+
+public class BuybackSubmissionService(
+    AppDbContext db, QuoteService quotes, PhotoStorage storage, TimeProvider time,
+    IOptions<UploadOptions> uploadOptions, IOptions<ShopOptions> shopOptions, MobileBuyback.Api.Logistics.PickupService pickups)
+{
+    public static List<string> ValidatePayload(SubmitRequestPayload p)
+    {
+        var results = new List<ValidationResult>();
+        Validator.TryValidateObject(p, new ValidationContext(p), results, validateAllProperties: true);
+        var errors = results.Select(r => r.ErrorMessage ?? "Invalid value.").ToList();
+        if (!p.ConsentAccepted) errors.Add("You must accept the estimate and inspection terms.");
+        if (!MobileNumber.TryNormalize(p.Mobile, out _)) errors.Add("Enter a valid 10-digit Indian mobile number.");
+        return errors;
+    }
+
+    public async Task<SubmissionResponse> SubmitAsync(SubmitRequestPayload p, IReadOnlyList<IFormFile> photos, CancellationToken ct)
+    {
+        var problems = ValidatePayload(p);
+        if (problems.Count > 0) throw ApiException.Validation("payload", problems.ToArray());
+        MobileNumber.TryNormalize(p.Mobile, out var mobile);
+
+        // Authoritative recalculation. The browser's number is never trusted.
+        var quote = await quotes.ComputeAsync(p.VariantId, p.OptionIds, ct);
+        var result = quote.Result;
+        if (result.Outcome == QuoteOutcome.Ineligible || result.FinalEstimate is null)
+            throw new ApiException(422, "Cannot be submitted",
+                "The shop cannot buy this phone with the selected condition.",
+                extensions: new Dictionary<string, object?> { ["reasons"] = result.IneligibleReasons });
+
+        if (p.ExpectedEstimate is { } expected && expected != result.FinalEstimate)
+            throw new ApiException(409, "Estimate changed",
+                "The estimate has changed since you last saw it. Please review the new estimate.",
+                extensions: new Dictionary<string, object?> { ["currentEstimate"] = result.FinalEstimate });
+
+        // Validate photos BEFORE saving anything.
+        var uploads = uploadOptions.Value;
+        var checks = new List<PhotoCheck>();
+        foreach (var f in photos)
+        {
+            var header = new byte[12];
+            await using var s = f.OpenReadStream();
+            var n = await s.ReadAsync(header.AsMemory(0, header.Length), ct);
+            checks.Add(new PhotoCheck(f.FileName, f.ContentType, f.Length, header[..n]));
+        }
+        var photoErrors = PhotoValidator.Validate(checks, uploads.MaxFiles, uploads.MaxFileSizeBytes);
+        if (photoErrors.Count > 0) throw ApiException.Validation("photos", photoErrors.ToArray());
+
+        // Home pickup (optional): validated BEFORE anything is saved.
+        var booking = p.Pickup is null ? null : await pickups.BuildBookingAsync(p.Pickup, ct);
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var saved = new List<StoredPhoto>();
+        try
+        {
+            foreach (var f in photos) saved.Add(await storage.SaveAsync(f, ct));
+
+            var reference = await NewUniqueReferenceAsync(now, ct);
+            var token = SecureTokens.NewStatusToken();
+            var request = new BuybackRequest
+            {
+                Reference = reference,
+                CustomerName = p.CustomerName.Trim(),
+                CustomerMobile = mobile,
+                City = p.City.Trim(),
+                DeviceVariantId = quote.VariantId,
+                EstimatedAmount = result.FinalEstimate.Value,
+                Status = RequestStatus.New,
+                ConsentAcceptedAt = now,
+                ConsentVersion = ConsentTerms.CurrentVersion,
+                StatusTokenHash = SecureTokens.Hash(token),
+                PickupBooking = booking,
+                QuoteSnapshot = QuoteSnapshotBuilder.Build(quote.Brand, quote.Model, quote.RamGb, quote.StorageGb, quote.Request, result),
+                Photos = saved.Select(x => new RequestPhoto
+                {
+                    StoredFileName = x.StoredFileName, OriginalFileName = x.OriginalFileName,
+                    ContentType = x.ContentType, SizeBytes = x.SizeBytes
+                }).ToList(),
+                StatusHistory = new List<RequestStatusHistory>
+                {
+                    new() { FromStatus = null, ToStatus = RequestStatus.New, Note = booking is null ? "Request submitted by customer" : "Request submitted by customer (home pickup requested)" }
+                }
+            };
+            db.BuybackRequests.Add(request);
+            await db.SaveChangesAsync(ct);   // request + snapshot + photos + history are saved in one transaction
+
+            var shop = shopOptions.Value;
+            return new SubmissionResponse(reference, token, $"{quote.Brand} {quote.Model} ({quote.RamGb}GB/{quote.StorageGb}GB)",
+                result.FinalEstimate.Value, result.Outcome, result.Warnings, result.Disclaimer, booking is null ? shop.NextSteps : shop.PickupNextSteps,
+                shop.Name, shop.Phone, shop.Address, booking is null ? null : MobileBuyback.Api.Logistics.PickupService.Summary(booking));
+        }
+        catch
+        {
+            storage.DeleteQuietly(saved);   // do not leave orphaned files if saving failed
+            throw;
+        }
+    }
+
+    public async Task<RequestStatusResponse> GetStatusAsync(string reference, string? token, CancellationToken ct)
+    {
+        var row = await db.BuybackRequests.AsNoTracking()
+            .Where(r => r.Reference == reference)
+            .Select(r => new
+            {
+                r.Reference, r.Status, r.EstimatedAmount, r.FinalOfferAmount, r.StatusTokenHash,
+                Device = r.QuoteSnapshot!.BrandName + " " + r.QuoteSnapshot.ModelName
+            })
+            .FirstOrDefaultAsync(ct);
+
+        // Same 404 for "unknown reference" and "wrong token" so references cannot be probed.
+        if (row is null || string.IsNullOrEmpty(token) || !SecureTokens.HashMatches(token, row.StatusTokenHash))
+            throw ApiException.NotFound("Request");
+
+        return new RequestStatusResponse(row.Reference, row.Device, row.Status, row.EstimatedAmount, row.FinalOfferAmount);
+    }
+
+    private async Task<string> NewUniqueReferenceAsync(DateTime now, CancellationToken ct)
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            var candidate = SecureTokens.NewReference(now);
+            if (!await db.BuybackRequests.AnyAsync(r => r.Reference == candidate, ct)) return candidate;
+        }
+        throw new InvalidOperationException("Could not generate a unique request reference.");
+    }
+}

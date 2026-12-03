@@ -1,0 +1,63 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Brand, Device, PickupOptions, PincodeCheck, ProblemDetails, Question, Quote, SubmitPayload, Submission, Variant } from './api.models';
+
+/** Turn any HTTP failure into a safe, human-readable message. */
+export function friendlyError(err: unknown): string {
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 0) return 'Cannot reach the server. Please check your internet connection and try again.';
+    if (err.status === 429) return 'Too many attempts. Please wait a few minutes and try again.';
+    // Never show server-supplied text for server faults (5xx): it could contain technical details.
+    if (err.status >= 500) return 'Something went wrong on our side. Please try again shortly.';
+    const p = problemOf(err);
+    if (p?.errors) {
+      const all = Object.values(p.errors).flat();
+      if (all.length) return all.join(' ');
+    }
+    if (p?.detail) return p.detail;
+  }
+  return 'Something went wrong. Please try again.';
+}
+
+export function problemOf(err: unknown): ProblemDetails | null {
+  return err instanceof HttpErrorResponse && err.error && typeof err.error === 'object'
+    ? (err.error as ProblemDetails) : null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api';
+
+  brands(): Observable<Brand[]> { return this.http.get<Brand[]>(`${this.base}/brands`); }
+
+  devices(brandId?: number): Observable<Device[]> {
+    const q = brandId ? `?brandId=${brandId}` : '';
+    return this.http.get<Device[]>(`${this.base}/devices${q}`);
+  }
+
+  variants(deviceId: number): Observable<Variant[]> {
+    return this.http.get<Variant[]>(`${this.base}/devices/${deviceId}/variants`);
+  }
+
+  questions(): Observable<Question[]> { return this.http.get<Question[]>(`${this.base}/condition-questions`); }
+
+  calculate(variantId: number, optionIds: number[]): Observable<Quote> {
+    return this.http.post<Quote>(`${this.base}/quotes/calculate`, { variantId, optionIds });
+  }
+
+  checkPincode(pincode: string): Observable<PincodeCheck> {
+    return this.http.get<PincodeCheck>(`${this.base}/pincodes/${encodeURIComponent(pincode)}/check`);
+  }
+
+  pickupOptions(): Observable<PickupOptions> { return this.http.get<PickupOptions>(`${this.base}/pickup/options`); }
+
+  /** Multipart upload: JSON in "payload" + files in "photos". */
+  submit(payload: SubmitPayload, photos: File[]): Observable<Submission> {
+    const form = new FormData();
+    form.append('payload', JSON.stringify(payload));
+    for (const f of photos) form.append('photos', f, f.name);
+    return this.http.post<Submission>(`${this.base}/buyback-requests`, form);
+  }
+}

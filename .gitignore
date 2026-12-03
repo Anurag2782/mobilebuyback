@@ -1,0 +1,20 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+# Angular / Node
+node_modules/
+frontend/dist/
+frontend/.angular/
+# Secrets & runtime data
+.env
+*.pem
+uploads/*
+!uploads/.gitkeep
+backups/
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+deploy/nginx/active/
