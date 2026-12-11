@@ -9,7 +9,7 @@ namespace MobileBuyback.Api.Controllers;
 
 [ApiController]
 [Route("api/buyback-requests")]
-public class BuybackRequestsController(BuybackSubmissionService submissions) : ControllerBase
+public class BuybackRequestsController(BuybackSubmissionService submissions, TrackingService tracking) : ControllerBase
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -31,6 +31,12 @@ public class BuybackRequestsController(BuybackSubmissionService submissions) : C
         var response = await submissions.SubmitAsync(data, photos ?? new List<IFormFile>(), ct);
         return StatusCode(StatusCodes.Status201Created, response);
     }
+
+    /// <summary>"Track my request": reference number + the mobile number given when submitting.</summary>
+    [HttpPost("track")]
+    [EnableRateLimiting("public-status")]
+    public async Task<ActionResult<TrackingResponse>> Track([FromBody] TrackRequest body, CancellationToken ct) =>
+        Ok(await tracking.TrackAsync(body.Reference, body.Mobile, ct));
 
     /// <summary>Customer status check. Needs the reference AND the private token shown after submission.</summary>
     [HttpGet("{reference}/status")]

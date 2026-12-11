@@ -46,7 +46,7 @@ public class EndpointProtectionTests
     {
         "GET api/brands", "GET api/devices", "GET api/devices/{id:int}/variants", "GET api/condition-questions",
         "POST api/quotes/calculate", "POST api/buyback-requests", "GET api/buyback-requests/{reference}/status",
-        "GET api/pincodes/{pincode}/check", "GET api/pickup/options",
+        "GET api/pincodes/{pincode}/check", "GET api/pickup/options", "POST api/buyback-requests/track",
         "POST api/admin/auth/login",
     };
 
@@ -88,7 +88,7 @@ public class EndpointProtectionTests
     [Fact]
     public void Abusable_public_endpoints_are_rate_limited()
     {
-        var mustLimit = new[] { "POST api/quotes/calculate", "POST api/buyback-requests", "GET api/buyback-requests/{reference}/status", "GET api/pincodes/{pincode}/check", "GET api/pickup/options", "POST api/admin/auth/login" };
+        var mustLimit = new[] { "POST api/quotes/calculate", "POST api/buyback-requests", "GET api/buyback-requests/{reference}/status", "GET api/pincodes/{pincode}/check", "GET api/pickup/options", "POST api/buyback-requests/track", "POST api/admin/auth/login" };
         var notLimited = All().Where(e => mustLimit.Contains(e.Key) && e.Method.GetCustomAttribute<EnableRateLimitingAttribute>() is null).Select(e => e.Key).ToList();
         Assert.True(notLimited.Count == 0, "Missing rate limit: " + string.Join(", ", notLimited));
     }

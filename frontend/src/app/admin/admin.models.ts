@@ -1,7 +1,7 @@
 // Mirrors backend/src/MobileBuyback.Api/Dtos/AdminDtos.cs
-import { PickupStatus, QuoteOutcome } from '../core/api.models';
+import { PickupStatus, QuoteOutcome, RequestStatus } from '../core/api.models';
+export type { RequestStatus };
 
-export type RequestStatus = 'New' | 'UnderReview' | 'OfferMade' | 'Accepted' | 'Rejected' | 'Completed' | 'Cancelled';
 export type RuleKind = 'Deduction' | 'Bonus' | 'ManualReview' | 'Ineligible';
 
 export interface LoginResponse { token: string; expiresAtUtc: string; email: string; displayName: string; }

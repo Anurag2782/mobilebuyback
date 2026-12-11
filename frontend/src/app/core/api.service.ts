@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Brand, Device, PickupOptions, PincodeCheck, ProblemDetails, Question, Quote, SubmitPayload, Submission, Variant } from './api.models';
+import { Brand, Device, PickupOptions, PincodeCheck, ProblemDetails, Tracking, Question, Quote, SubmitPayload, Submission, Variant } from './api.models';
 
 /** Turn any HTTP failure into a safe, human-readable message. */
 export function friendlyError(err: unknown): string {
@@ -52,6 +52,11 @@ export class ApiService {
   }
 
   pickupOptions(): Observable<PickupOptions> { return this.http.get<PickupOptions>(`${this.base}/pickup/options`); }
+
+  /** "Where is my request?": the customer proves it is theirs with the reference AND their mobile number. */
+  track(reference: string, mobile: string): Observable<Tracking> {
+    return this.http.post<Tracking>(`${this.base}/buyback-requests/track`, { reference, mobile });
+  }
 
   /** Multipart upload: JSON in "payload" + files in "photos". */
   submit(payload: SubmitPayload, photos: File[]): Observable<Submission> {

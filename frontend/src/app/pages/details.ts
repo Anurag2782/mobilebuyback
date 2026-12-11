@@ -218,7 +218,7 @@ export class Details {
       customerName: v.name.trim(), mobile: v.mobile, city: v.city.trim(), variantId: variant.id, optionIds,
       expectedEstimate: quote.estimatedValue, consentAccepted: v.consent, pickup,
     }, this.files()).subscribe({
-      next: s => { this.flow.submission.set(s); this.sending.set(false); this.router.navigate(['/sell/done']); },
+      next: s => { this.flow.contactMobile.set(v.mobile); this.flow.submission.set(s); this.sending.set(false); this.router.navigate(['/sell/done']); },
       error: (e: unknown) => {
         this.sending.set(false);
         if (e instanceof HttpErrorResponse && e.status === 409) {   // price changed: show the new estimate

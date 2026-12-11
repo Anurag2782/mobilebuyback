@@ -11,6 +11,8 @@ export class SellFlow {
   readonly optionIds = signal<number[] | null>(null);
   readonly quote = signal<Quote | null>(null);
   readonly submission = signal<Submission | null>(null);
+  /** The mobile number just used, so "Track my request" can be pre-filled. */
+  readonly contactMobile = signal('');
 
   /** Changing the phone invalidates everything chosen after it. */
   chooseDevice(device: Device): void {
@@ -23,7 +25,7 @@ export class SellFlow {
 
   reset(): void {
     this.brand.set(null); this.device.set(null); this.variant.set(null);
-    this.optionIds.set(null); this.quote.set(null); this.submission.set(null);
+    this.optionIds.set(null); this.quote.set(null); this.submission.set(null); this.contactMobile.set('');
     // questions are kept: they rarely change and saving a request makes the next one faster
   }
 }

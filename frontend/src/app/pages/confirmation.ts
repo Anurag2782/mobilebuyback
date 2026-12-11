@@ -1,12 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SellFlow } from '../core/sell-flow';
 import { InrPipe } from '../shared/inr.pipe';
 import { Icon } from '../shared/icon';
 
 @Component({
   selector: 'app-confirmation',
-  imports: [InrPipe, Icon],
+  imports: [InrPipe, Icon, RouterLink],
   template: `
     @if (s(); as s) {
       <div class="container page">
@@ -40,7 +40,13 @@ import { Icon } from '../shared/icon';
         </div>
 
         <h2>What happens next</h2>
-        <p>{{ s.nextSteps }}</p>
+        <ol class="tl card">
+          @for (st of nextSteps(); track st.title) {
+            <li [class]="st.state"><span class="dot"><app-icon [name]="st.state === 'done' ? 'check' : 'clock'" [size]="16" /></span><div><h4>{{ st.title }}</h4><p>{{ st.text }}</p></div></li>
+          }
+        </ol>
+        <p class="muted small">{{ s.nextSteps }}</p>
+        <a class="btn btn--primary btn--lg" routerLink="/track" [queryParams]="{ reference: s.reference, mobile: mobile() }">Track my request</a>
         <address class="shop">
           <strong>{{ s.shopName }}</strong><br />{{ s.shopAddress }}<br />Phone: {{ s.shopPhone }}
         </address>
@@ -55,6 +61,20 @@ export class Confirmation {
   private readonly router = inject(Router);
   protected readonly s = this.flow.submission;
   protected readonly copied = signal(false);
+  protected readonly mobile = this.flow.contactMobile;
+
+  /** The journey ahead, so the customer always knows what to expect. */
+  protected nextSteps(): { title: string; text: string; state: string }[] {
+    const pickup = this.s()?.pickup;
+    return [
+      { title: 'Request received', text: 'Your estimate and details are with the shop.', state: 'done' },
+      pickup
+        ? { title: 'The shop calls to confirm your pickup', text: `We will call you to confirm ${pickup.date}, ${pickup.slotLabel}. You can follow the progress with "Track my request".`, state: 'current' }
+        : { title: 'Visit the shop', text: 'Bring your phone, its charger and a valid ID. The shop will inspect it.', state: 'current' },
+      { title: 'Inspection and final offer', text: 'The shop checks the phone and makes the final offer. You can accept or refuse it.', state: 'upcoming' },
+      { title: 'Payment', text: 'If you accept, the shop pays you and completes the purchase.', state: 'upcoming' },
+    ];
+  }
 
   protected copy(text: string): void {
     navigator.clipboard?.writeText(text).then(() => this.copied.set(true), () => undefined);

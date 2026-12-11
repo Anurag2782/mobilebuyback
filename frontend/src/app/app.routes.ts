@@ -11,6 +11,7 @@ export const routes: Routes = [
   { path: 'sell/estimate', title: 'Your estimate', canActivate: [requireAnswers], loadComponent: () => import('./pages/estimate').then(m => m.Estimate) },
   { path: 'sell/details', title: 'Your details', canActivate: [requireQuote], loadComponent: () => import('./pages/details').then(m => m.Details) },
   { path: 'sell/done', title: 'Request received', canActivate: [requireSubmission], loadComponent: () => import('./pages/confirmation').then(m => m.Confirmation) },
+  { path: 'track', title: 'Track your request', loadComponent: () => import('./pages/track').then(m => m.Track) },
   { path: 'terms', title: 'Terms and privacy', loadComponent: () => import('./pages/legal').then(m => m.Legal) },
   { path: 'admin', loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES) },
   { path: '**', title: 'Not found', loadComponent: () => import('./pages/not-found').then(m => m.NotFound) },

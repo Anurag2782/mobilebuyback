@@ -46,4 +46,19 @@ public record SubmissionResponse(
     IReadOnlyList<string> Warnings, string Disclaimer, string NextSteps,
     string ShopName, string ShopPhone, string ShopAddress, PickupSummaryDto? Pickup);
 
+public class TrackRequest
+{
+    [Required, StringLength(20)] public string Reference { get; set; } = "";
+    [Required, StringLength(20)] public string Mobile { get; set; } = "";
+}
+
+public record PickupTrackingDto(PickupStatus Status, string When, string AddressLine, string Pincode);
+
+/// <summary>Everything the customer may see about their own request. No internal notes, no admin details.</summary>
+public record TrackingResponse(
+    string Reference, string Device, RequestStatus Status, string StatusTitle, string StatusMessage,
+    decimal EstimatedAmount, decimal? FinalOfferAmount, string? FinalOfferReason, decimal TotalPaid, DateTime CreatedAt,
+    IReadOnlyList<MobileBuyback.Api.Requests.TrackingStep> Steps, PickupTrackingDto? Pickup,
+    string ShopName, string ShopPhone, string ShopAddress);
+
 public record RequestStatusResponse(string Reference, string Device, RequestStatus Status, decimal EstimatedValue, decimal? FinalOfferAmount);

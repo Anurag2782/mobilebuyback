@@ -41,6 +41,15 @@ import { AdminAuth } from './admin-auth';
               <button type="button" class="toggle" (click)="show.set(!show())" [attr.aria-label]="show() ? 'Hide password' : 'Show password'"><app-icon [name]="show() ? 'eyeoff' : 'eye'" [size]="18" /></button></span>
             @if (invalid('password')) { <span class="field__error" role="alert">Enter your password.</span> }
           </label>
+          <button type="button" class="link forgot" (click)="forgot.set(!forgot())">Forgot your password?</button>
+          @if (forgot()) {
+            <div class="banner banner--info">
+              <strong>Resetting a forgotten password</strong>
+              <p>For your safety the password can only be reset from the server, by the person who manages your website. They run:</p>
+              <p><code>./scripts/reset-admin-password.sh your@email.com</code></p>
+              <p class="small">It asks for a new password, unlocks the account and signs out all old sessions. Details are in the Admin guide.</p>
+            </div>
+          }
           @if (error()) { <div class="banner banner--error" role="alert">{{ error() }}</div> }
           <button class="btn btn--primary btn--lg btn--block" type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
         </form>
@@ -53,6 +62,7 @@ export class AdminLogin {
   private readonly router = inject(Router);
   protected readonly site = SITE;
   protected readonly show = signal(false);
+  protected readonly forgot = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly form = new FormGroup({

@@ -201,6 +201,12 @@
     "slotLabel": "string",
     "status": "enum"
   },
+  "PickupTracking": {
+    "addressLine": "string",
+    "pincode": "string",
+    "status": "enum",
+    "when": "string"
+  },
   "PincodeAdmin": {
     "area": "string?",
     "id": "number",
@@ -464,6 +470,29 @@
     "optionIds": "array:number",
     "pickup": "object:PickupRequest?",
     "variantId": "number"
+  },
+  "Tracking": {
+    "createdAt": "string",
+    "device": "string",
+    "estimatedAmount": "number",
+    "finalOfferAmount": "number?",
+    "finalOfferReason": "string?",
+    "pickup": "object:PickupTracking?",
+    "reference": "string",
+    "shopAddress": "string",
+    "shopName": "string",
+    "shopPhone": "string",
+    "status": "enum",
+    "statusMessage": "string",
+    "statusTitle": "string",
+    "steps": "array:object:TrackingStep",
+    "totalPaid": "number"
+  },
+  "TrackingStep": {
+    "description": "string",
+    "key": "string",
+    "state": "string",
+    "title": "string"
   },
   "UpdatePickup": {
     "confirmedDate": "string?",

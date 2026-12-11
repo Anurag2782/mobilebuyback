@@ -22,7 +22,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   api:
-    build: ./backend
+    # build: ./backend
     image: mbb-api:latest
     restart: unless-stopped
     depends_on:
@@ -55,7 +55,7 @@ services:
       start_period: 40s
 
   nginx:
-    build: ./frontend
+    # build: ./frontend
     image: mbb-web:latest
     restart: unless-stopped
     depends_on: [api]

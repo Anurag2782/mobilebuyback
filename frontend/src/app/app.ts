@@ -16,6 +16,7 @@ import { Icon } from './shared/icon';
         <a routerLink="/" class="logo" (click)="menu.set(false)"><span class="logo__mark"><app-icon name="phone" [size]="20" /></span>{{ site.shopName }}</a>
         <nav class="nav" aria-label="Main">
           <a routerLink="/" fragment="how">How it works</a>
+          <a routerLink="/track">Track request</a>
           <a routerLink="/" fragment="faq">FAQ</a>
           <a routerLink="/terms">Terms</a>
           <a routerLink="/sell" class="btn btn--primary btn--sm">Sell a phone</a>
@@ -24,7 +25,7 @@ import { Icon } from './shared/icon';
       </div>
       @if (menu()) {
         <div class="drawer" (click)="menu.set(false)">
-          <a routerLink="/" fragment="how">How it works</a><a routerLink="/" fragment="faq">FAQ</a><a routerLink="/terms">Terms and privacy</a>
+          <a routerLink="/" fragment="how">How it works</a><a routerLink="/track">Track request</a><a routerLink="/" fragment="faq">FAQ</a><a routerLink="/terms">Terms and privacy</a>
           <a routerLink="/sell" class="btn btn--primary btn--block">Sell a phone</a>
         </div>
       }
@@ -37,7 +38,7 @@ import { Icon } from './shared/icon';
         <div class="cols">
           <div><div class="logo"><app-icon name="phone" [size]="22" />{{ site.shopName }}</div>
             <p>Sell your old phone online. Get an instant estimate, then the shop inspects your phone and makes the final offer.</p></div>
-          <div><h4>Sell</h4><ul><li><a routerLink="/sell">Check your phone's price</a></li><li><a routerLink="/" fragment="how">How it works</a></li><li><a routerLink="/" fragment="faq">FAQ</a></li></ul></div>
+          <div><h4>Sell</h4><ul><li><a routerLink="/sell">Check your phone's price</a></li><li><a routerLink="/track">Track your request</a></li><li><a routerLink="/" fragment="how">How it works</a></li><li><a routerLink="/" fragment="faq">FAQ</a></li></ul></div>
           <div><h4>Information</h4><ul><li><a routerLink="/terms">Terms and privacy</a></li></ul></div>
         </div>
         <div class="legal"><p>Prices shown are indicative estimates. The final offer is made after physical inspection.</p></div>

@@ -32,6 +32,14 @@ export interface Quote {
   deductionCapApplied: boolean; bonusCapApplied: boolean; disclaimer: string;
 }
 
+export type RequestStatus = 'New' | 'UnderReview' | 'OfferMade' | 'Accepted' | 'Rejected' | 'Completed' | 'Cancelled';
+export interface TrackingStep { key: string; title: string; description: string; state: string; }
+export interface PickupTracking { status: PickupStatus; when: string; addressLine: string; pincode: string; }
+export interface Tracking {
+  reference: string; device: string; status: RequestStatus; statusTitle: string; statusMessage: string; estimatedAmount: number;
+  finalOfferAmount: number | null; finalOfferReason: string | null; totalPaid: number; createdAt: string; steps: TrackingStep[];
+  pickup: PickupTracking | null; shopName: string; shopPhone: string; shopAddress: string;
+}
 export type PickupStatus = 'Requested' | 'Confirmed' | 'Completed' | 'Cancelled';
 export interface PincodeCheck { pincode: string; serviceable: boolean; area: string | null; message: string; }
 export interface PickupSlot { id: string; label: string; }

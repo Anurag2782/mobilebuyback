@@ -33,6 +33,7 @@ public static class ContractShapes
         [typeof(SaveBrandRequest)] = "SaveBrand", [typeof(SaveDeviceRequest)] = "SaveDevice", [typeof(SaveVariantRequest)] = "SaveVariant",
         [typeof(SaveQuestionRequest)] = "SaveQuestion", [typeof(SaveOptionRequest)] = "SaveOption", [typeof(SavePricingRuleRequest)] = "SavePricingRule",
         [typeof(SavePricingSettingsRequest)] = "SavePricingSettings",
+        [typeof(TrackingResponse)] = "Tracking", [typeof(MobileBuyback.Api.Requests.TrackingStep)] = "TrackingStep", [typeof(PickupTrackingDto)] = "PickupTracking",
         // pincodes, pickup, Excel import
         [typeof(PincodeCheckResponse)] = "PincodeCheck", [typeof(PickupSlotDto)] = "PickupSlot", [typeof(PickupDayDto)] = "PickupDay",
         [typeof(PickupOptionsResponse)] = "PickupOptions", [typeof(PickupRequestDto)] = "PickupRequest", [typeof(PickupSummaryDto)] = "PickupSummary",

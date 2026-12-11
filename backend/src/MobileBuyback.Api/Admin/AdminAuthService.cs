@@ -38,6 +38,24 @@ public class AdminAuthService(AppDbContext db, AdminPasswordHasher hasher, JwtTo
         return new LoginResponse(token, expires, admin.Email, admin.DisplayName);
     }
 
+    /// <summary>
+    /// Forgotten password: sets a new password for an admin, unlocks the account and signs out every old session.
+    /// Only reachable from the server command line (never from the website), so only someone with server access can use it.
+    /// </summary>
+    public async Task<(bool Ok, string Message)> ResetPasswordAsync(string email, string newPassword, CancellationToken ct)
+    {
+        var problems = PasswordPolicy.Validate(newPassword);
+        if (problems.Count > 0) return (false, "ERROR: " + string.Join(" ", problems));
+        var normalized = (email ?? "").Trim().ToLowerInvariant();
+        var admin = await db.AdminUsers.FirstOrDefaultAsync(a => a.NormalizedEmail == normalized, ct);
+        if (admin is null) return (false, $"ERROR: no admin with the email '{email}' exists.");
+        admin.PasswordHash = hasher.Hash(admin, newPassword);
+        admin.FailedLoginCount = 0; admin.LockedUntil = null; admin.IsActive = true; admin.TokenVersion++;
+        await db.SaveChangesAsync(ct);
+        logger.LogWarning("Password for admin id {AdminId} was reset from the server command line", admin.Id);
+        return (true, $"OK: the password for {admin.Email} was changed. All old sessions were signed out.");
+    }
+
     public async Task<AdminProfile> GetProfileAsync(int adminId, CancellationToken ct)
     {
         var admin = await db.AdminUsers.AsNoTracking().FirstOrDefaultAsync(a => a.Id == adminId && a.IsActive, ct)

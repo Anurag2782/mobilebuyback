@@ -1,17 +1,16 @@
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
 using MobileBuyback.Api.Admin;
 using MobileBuyback.Api.Auth;
 using MobileBuyback.Api.Common;
 using MobileBuyback.Api.Data;
 using MobileBuyback.Api.Quotes;
 using MobileBuyback.Api.Requests;
-using System.Text;
-using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -51,41 +50,13 @@ builder.Services.AddScoped<MobileBuyback.Api.Logistics.PincodeService>();
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.PickupService>();
 builder.Services.AddScoped<MobileBuyback.Api.Import.AdminImportService>();
 builder.Services.AddScoped<BuybackSubmissionService>();
+builder.Services.AddScoped<TrackingService>();
 builder.Services.AddSingleton<PhotoStorage>();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();   // consistent RFC 7807 error responses
-
-// ---------- Swagger / OpenAPI (Development only) ----------
-
-builder.Services.AddEndpointsApiExplorer();
-
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "Mobile Buyback API",
-        Version = "v1",
-        Description = "API documentation for the Mobile Buyback platform."
-    });
-
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Enter your JWT Bearer token."
-    });
-
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
-    });
-});
 
 // ---------- Authentication / authorization (JWT) ----------
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -152,16 +123,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 });
 
 var app = builder.Build();
-// Swagger UI is available only during local development.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Mobile Buyback API v1");
-        options.RoutePrefix = "swagger";
-    });
-}
+
 app.UseForwardedHeaders();
 
 // Defensive headers on every API response (the website's own headers are set by Nginx).
@@ -207,6 +169,19 @@ if (config.GetValue("Database:MigrateOnStartup", true))
             "cd backend && dotnet ef migrations add InitialCreate --project src/MobileBuyback.Api --output-dir Data/Migrations");
     await DbSeeder.SeedAsync(db, scope.ServiceProvider.GetRequiredService<AdminPasswordHasher>(), config,
         app.Logger);
+}
+
+// Password recovery without email: run on the server by someone who controls it (see scripts/reset-admin-password.sh).
+var resetAt = Array.IndexOf(args, "--reset-admin-password");
+if (resetAt >= 0)
+{
+    using var scope = app.Services.CreateScope();
+    var email = resetAt + 1 < args.Length ? args[resetAt + 1] : "";
+    var (ok, message) = await scope.ServiceProvider.GetRequiredService<AdminAuthService>()
+        .ResetPasswordAsync(email, Environment.GetEnvironmentVariable("NEW_ADMIN_PASSWORD") ?? "", CancellationToken.None);
+    Console.WriteLine(message);
+    Environment.ExitCode = ok ? 0 : 1;
+    return;
 }
 
 app.Run();

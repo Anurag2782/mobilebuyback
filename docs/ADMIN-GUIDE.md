@@ -22,3 +22,10 @@ Each rule says what happens when a customer picks an answer: **Deduction** (% of
 **Pickup requests and times → Pickup times and rules**: switch pickup on/off, same-day (only before a cut-off hour, with minimum notice), next-day, and the time slots (one per line, like `10:00-13:00`).
 
 The example prices, rules and pincodes that come with the software are **samples only**. Replace them with your own before opening to customers.
+
+## Forgot your password?
+There is no "reset by email" (the system sends no emails). For safety the reset can only be done on the server, by the person who manages it:
+`cd MobileBuyback && ./scripts/reset-admin-password.sh your@email.com` (it asks for the new password twice). This also unlocks the account and signs out all old sessions.
+
+## Customers can track their request
+Customers use **Track request** on the website (reference number + the mobile number they gave) to see each step: received, pickup, inspection, final offer, payment. Keep your statuses and pickup confirmations up to date so they see the right step.

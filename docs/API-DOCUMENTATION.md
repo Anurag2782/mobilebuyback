@@ -158,3 +158,8 @@ Rule validation: deductions and bonuses need a value above zero (percentages up 
 | POST | /api/admin/import/preview | multipart `file` → rows with action (Create/UpdatePrice/UpdateOther/Unchanged/Error), old/new price, messages, summary. Changes nothing |
 | POST | /api/admin/import/apply | same file; all-or-nothing (400 listing problems if any row is invalid); audited |
 The request detail now includes `pickup`, the list includes `hasPickup`, the dashboard `pendingPickups`.
+
+---
+# Customer tracking and admin password reset
+`POST /api/buyback-requests/track` `{ reference, mobile }` -> status title/message, step-by-step `steps[]` (done/current/upcoming/stopped), estimate, final offer (+reason), total paid, pickup summary, shop contact. Same 404 for unknown reference and wrong mobile. Rate limited (20/min/IP). Internal notes are never returned.
+Password reset (no web endpoint on purpose): `dotnet MobileBuyback.Api.dll --reset-admin-password <email>` with env `NEW_ADMIN_PASSWORD`, wrapped by `scripts/reset-admin-password.sh`.
