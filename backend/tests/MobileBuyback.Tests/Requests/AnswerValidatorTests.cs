@@ -27,6 +27,14 @@ public class AnswerValidatorTests
     }
 
     [Fact]
+    public void Required_questions_are_not_enforced_on_the_customer_path() =>
+        Assert.Empty(AnswerValidator.Validate(Questions, new int[0], enforceRequired: false));
+
+    [Fact]
+    public void Wrong_answers_are_still_rejected_when_required_is_not_enforced() =>
+        Assert.Single(AnswerValidator.Validate(Questions, new[] { 1, 2 }, enforceRequired: false));
+
+    [Fact]
     public void Two_answers_for_a_single_choice_question_are_rejected()
     {
         var errors = AnswerValidator.Validate(Questions, new[] { 1, 2 });

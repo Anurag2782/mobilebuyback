@@ -32,6 +32,8 @@ public class SubmitRequestPayload
     [Required, StringLength(100, MinimumLength = 2)] public string CustomerName { get; set; } = "";
     [Required, StringLength(20)] public string Mobile { get; set; } = "";
     [Required, StringLength(100, MinimumLength = 2)] public string City { get; set; } = "";
+    /// <summary>Required for new requests: the reference number and the bill are emailed here.</summary>
+    [Required, StringLength(200)] public string Email { get; set; } = "";
     [Range(1, int.MaxValue)] public int VariantId { get; set; }
     [Required, MaxLength(60)] public List<int> OptionIds { get; set; } = new();
     /// <summary>The estimate the customer saw. If the server now calculates something else we ask them to review it.</summary>

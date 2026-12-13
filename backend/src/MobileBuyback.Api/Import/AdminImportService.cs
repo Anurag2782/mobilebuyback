@@ -41,6 +41,11 @@ public class AdminImportService(AppDbContext db, TimeProvider time)
         List<SheetRow> sheet;
         try { sheet = SpreadsheetReader.Read(file, fileName); }
         catch (SpreadsheetException e) { throw ApiException.Validation("file", e.Message); }
+        return await BuildPlanAsync(sheet, ct);
+    }
+
+    private async Task<Plan> BuildPlanAsync(List<SheetRow> sheet, CancellationToken ct)
+    {
         var parsed = ImportParser.Parse(sheet, time.GetUtcNow().Year);
 
         var variants = await db.DeviceVariants.AsNoTracking().Include(v => v.DeviceModel).ThenInclude(m => m!.Brand).ToListAsync(ct);
@@ -68,6 +73,12 @@ public class AdminImportService(AppDbContext db, TimeProvider time)
             throw ApiException.Validation("file", problems.Prepend("Nothing was imported. Please fix the file and try again.").ToArray());
         if (plan.Summary.Created + plan.Summary.Updated == 0) return new ImportApplyResponse(0, 0, plan.Summary.Unchanged, 0, 0);
 
+        return await ApplyPlanAsync(plan, adminId, "import", ct);
+    }
+
+    /// <summary>Writes a checked plan to the database in one save (everything or nothing). "source" is recorded in the price history.</summary>
+    private async Task<ImportApplyResponse> ApplyPlanAsync(Plan plan, int adminId, string source, CancellationToken ct)
+    {
         var now = time.GetUtcNow().UtcDateTime;
         var ci = StringComparer.OrdinalIgnoreCase;
         var brands = (await db.Brands.ToListAsync(ct)).ToDictionary(b => b.Name, ci);
@@ -81,8 +92,8 @@ public class AdminImportService(AppDbContext db, TimeProvider time)
         PricingRuleAudit Audit(string action, string label, decimal? before, decimal after) => new()
         {
             Action = action, ChangedByAdminId = adminId, PricingVersionAfter = version,
-            BeforeJson = before is null ? null : JsonSerializer.Serialize(new { label, baseBuybackValue = before, source = "import" }, SnapshotJson.Options),
-            AfterJson = JsonSerializer.Serialize(new { label, baseBuybackValue = after, source = "import" }, SnapshotJson.Options)
+            BeforeJson = before is null ? null : JsonSerializer.Serialize(new { label, baseBuybackValue = before, source }, SnapshotJson.Options),
+            AfterJson = JsonSerializer.Serialize(new { label, baseBuybackValue = after, source }, SnapshotJson.Options)
         };
 
         foreach (var pr in plan.Rows)
@@ -122,5 +133,69 @@ public class AdminImportService(AppDbContext db, TimeProvider time)
         foreach (var a in audits) db.PricingRuleAudits.Add(a);
         await db.SaveChangesAsync(ct);        // one save: everything is imported, or nothing is
         return new ImportApplyResponse(plan.Summary.Created, plan.Summary.Updated, plan.Summary.Unchanged, plan.Summary.NewBrands, plan.Summary.NewModels);
+    }
+
+    // ---------------- starter catalogue: a one-time head start ----------------
+    private static void CheckFactor(decimal f)
+    {
+        if (f < StarterCatalogue.MinFactor || f > StarterCatalogue.MaxFactor) throw ApiException.Validation("priceFactor", "The price factor must be between 50% and 150%.");
+    }
+
+    private async Task<(Plan Plan, int Skipped, int Total)> BuildStarterPlanAsync(decimal factor, CancellationToken ct)
+    {
+        CheckFactor(factor);
+        var phones = StarterCatalogue.LoadEmbedded();
+        var plan = await BuildPlanAsync(StarterCatalogue.ToSheet(phones, time.GetUtcNow().UtcDateTime, factor), ct);
+        // Only phones the shop does not have yet are added. Anything already in the catalogue is left exactly as it is,
+        // so running this again (or after the owner set real prices) can never overwrite the owner's work.
+        var skipped = plan.Rows.Count(r => r.Action is ImportAction.Unchanged or ImportAction.UpdatePrice or ImportAction.UpdateOther);
+        var rows = plan.Rows.Where(r => r.Action is ImportAction.Create or ImportAction.Error).ToList();
+        var s = plan.Summary;
+        return (new Plan(plan.Parsed, rows, new ImportSummary(rows.Count, s.Created, 0, 0, s.Errors, s.NewBrands, s.NewModels)), skipped, phones.Count);
+    }
+
+    public async Task<StarterPreviewResponse> StarterPreviewAsync(decimal factor, CancellationToken ct)
+    {
+        var (plan, skipped, total) = await BuildStarterPlanAsync(factor, ct);
+        var rows = plan.Rows.Select(r => new ImportRowDto(r.Row.RowNumber, r.Row.Brand, r.Row.Model, r.Row.RamGb, r.Row.StorageGb, r.Row.Value, r.OldValue, r.Action, r.Row.Errors)).ToList();
+        return new StarterPreviewResponse(plan.Parsed.FileErrors, rows, plan.Summary, skipped, total);
+    }
+
+    /// <summary>Adds the missing phones, all HIDDEN from customers (Active = No), with estimated prices. Audited like any import.</summary>
+    public async Task<ImportApplyResponse> StarterApplyAsync(decimal factor, int adminId, CancellationToken ct)
+    {
+        var (plan, skipped, _) = await BuildStarterPlanAsync(factor, ct);
+        if (plan.Parsed.FileErrors.Count > 0 || plan.Summary.Errors > 0)
+            throw ApiException.Validation("file", "The built-in starter list has a problem and nothing was added. Please tell the developer.");
+        if (plan.Summary.Created == 0) return new ImportApplyResponse(0, 0, skipped, 0, 0);
+        return await ApplyPlanAsync(plan, adminId, "starter", ct);
+    }
+
+    // ---------------- publishing: which brands customers can see ----------------
+    public async Task<IReadOnlyList<BrandVisibilityDto>> VisibilityAsync(CancellationToken ct)
+    {
+        var rows = await db.DeviceVariants.AsNoTracking()
+            .Select(v => new { BrandId = v.DeviceModel!.BrandId, Brand = v.DeviceModel.Brand!.Name, v.DeviceModelId, v.IsActive, v.BaseBuybackValue }).ToListAsync(ct);
+        return rows.GroupBy(r => new { r.BrandId, r.Brand }).OrderBy(g => g.Key.Brand)
+            .Select(g => new BrandVisibilityDto(g.Key.BrandId, g.Key.Brand, g.Select(x => x.DeviceModelId).Distinct().Count(), g.Count(),
+                g.Count(x => x.IsActive), g.Count(x => !x.IsActive), g.Count(x => !x.IsActive && x.BaseBuybackValue <= 0))).ToList();
+    }
+
+    /// <summary>Show (or hide) every version of a brand in one step. Showing skips versions with no price (0 = "not buying online yet").</summary>
+    public async Task<IReadOnlyList<BrandVisibilityDto>> SetBrandVisibilityAsync(int brandId, bool visible, CancellationToken ct)
+    {
+        var brand = await db.Brands.Include(b => b.Models).ThenInclude(m => m.Variants).FirstOrDefaultAsync(b => b.Id == brandId, ct) ?? throw ApiException.NotFound("Brand");
+        foreach (var v in brand.Models.SelectMany(m => m.Variants))
+        {
+            if (!visible) v.IsActive = false;
+            else if (v.BaseBuybackValue > 0) v.IsActive = true;
+        }
+        if (visible)
+        {
+            brand.IsActive = true;
+            foreach (var m in brand.Models.Where(m => m.Variants.Any(v => v.IsActive))) m.IsActive = true;
+        }
+        await db.SaveChangesAsync(ct);
+        return await VisibilityAsync(ct);
     }
 }

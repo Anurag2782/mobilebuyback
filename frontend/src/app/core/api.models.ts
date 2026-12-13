@@ -1,5 +1,4 @@
 // These types mirror the backend DTOs (backend/src/MobileBuyback.Api/Dtos/PublicDtos.cs).
-
 export interface Brand { id: number; name: string; slug: string; }
 
 export interface Device {
@@ -49,7 +48,7 @@ export interface PickupRequest { addressLine: string; landmark: string | null; p
 export interface PickupSummary { date: string; slotLabel: string; addressLine: string; pincode: string; status: PickupStatus; }
 
 export interface SubmitPayload {
-  customerName: string; mobile: string; city: string; variantId: number;
+  customerName: string; mobile: string; email: string; city: string; variantId: number;
   optionIds: number[]; expectedEstimate: number | null; consentAccepted: boolean; pickup: PickupRequest | null;
 }
 
@@ -64,3 +63,19 @@ export interface ProblemDetails {
   title?: string; detail?: string; status?: number;
   errors?: Record<string, string[]>; currentEstimate?: number; reasons?: string[];
 }
+
+// ----- bill and forgotten reference number -----
+export interface InvoiceLine { label: string; value: string; }
+export interface InvoicePayment { paidAt: string; method: string; reference: string | null; amount: number; }
+export interface InvoiceView {
+  documentTitle: string; shopName: string; shopAddress: string; shopPhone: string; shopGstin: string | null;
+  number: string; issuedAt: string; reference: string; customerName: string; customerMobile: string; customerEmail: string | null; city: string;
+  device: string; condition: InvoiceLine[]; amount: number; payments: InvoicePayment[]; collectedBy: string | null; collectedAt: string | null; declaration: string;idProof: string | null;
+}
+export interface InvoiceLookup { reference: string; mobile: string; }
+export interface RecoverStart { mobile: string; }
+export interface RecoverVerify { mobile: string; code: string; }
+export interface RecoverStartResult { message: string; }
+export interface RecoveredRequest { reference: string; device: string; status: RequestStatus; createdAt: string; hasBill: boolean; }
+export interface RecoverVerifyResult { mobile: string; requests: RecoveredRequest[]; }
+

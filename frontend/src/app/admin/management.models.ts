@@ -52,3 +52,67 @@ export interface ImportSummary { total: number; created: number; updated: number
 export interface ImportRow { rowNumber: number; brand: string; model: string; ramGb: number | null; storageGb: number | null; newValue: number | null; oldValue: number | null; action: ImportAction; messages: string[]; }
 export interface ImportPreview { fileErrors: string[]; rows: ImportRow[]; summary: ImportSummary; }
 export interface ImportApply { created: number; updated: number; unchanged: number; newBrands: number; newModels: number; }
+
+// ----- pickup agents -----
+import { StaffRole } from './admin.models';
+export interface Staff { id: number; email: string; displayName: string; phone: string | null; role: StaffRole; isActive: boolean; lastLoginAt: string | null; openPickups: number; }
+export interface CreateAgent { displayName: string; email: string; phone: string | null; password: string; }
+export interface UpdateAgent { displayName: string; phone: string | null; isActive: boolean; }
+export interface ResetAgentPassword { password: string; }
+export interface AssignPickup { agentId: number; note: string | null; }
+export type AssignmentStatus = 'Active' | 'Reassigned' | 'Completed' | 'Cancelled';
+export interface PickupAssignment { id: number; agentId: number; agentName: string; assignedByName: string; status: AssignmentStatus; assignedAt: string; endedAt: string | null; note: string | null; }
+export interface AgentPickup { pickup: PickupInfo; requestId: number; reference: string; customerName: string; customerMobile: string; device: string; }
+export interface AgentComplete { note: string | null; }
+
+// ----- inspection (answers corrected on the spot, every change logged) -----
+import { QuoteOutcome } from '../core/api.models';
+export type ChangeSource = 'Customer' | 'PickupAgent' | 'Admin';
+export interface InspectionOption { id: number; label: string; }
+export interface InspectionQuestion {
+  id: number; text: string; helpText: string | null; selectionType: SelectionType; isRequired: boolean; options: InspectionOption[];
+  selectedOptionIds: number[]; setBy: ChangeSource | null; setByName: string | null; customerOptionIds: number[];
+}
+export interface AnswerChange {
+  id: number; question: string; previousAnswer: string; previousSetBy: ChangeSource | null; previousSetByName: string | null;
+  newAnswer: string; changedBy: ChangeSource; changedByName: string; reason: string | null; at: string;
+}
+export interface InspectionPreview { estimate: number | null; outcome: QuoteOutcome; baseValue: number; totalDeductions: number; totalBonuses: number; originalEstimate: number; warnings: string[]; }
+export interface Inspection {
+  requestId: number; reference: string; requestStatus: RequestStatus; canEdit: boolean; questions: InspectionQuestion[]; missingRequired: string[];
+  completedAt: string | null; completedByName: string | null; changes: AnswerChange[]; preview: InspectionPreview | null;
+  evidence: InspectionEvidence;
+}
+export interface AnswerInput { questionId: number; optionIds: number[]; }
+export interface SaveInspection { answers: AnswerInput[]; reason: string | null; }
+
+// ----- bill (invoice) -----
+import { InvoiceView } from '../core/api.models';
+export interface InvoiceAdmin {
+  issued: boolean; number: string | null; issuedAt: string | null; amount: number | null; customerEmail: string | null;
+  emailedAt: string | null; emailedTo: string | null; emailError: string | null; invoice: InvoiceView | null;
+}
+export interface SendInvoice { email: string | null; }
+
+// ----- starter catalogue and publishing -----
+export interface StarterRequest { priceFactor: number; }
+export interface StarterPreview { fileErrors: string[]; rows: ImportRow[]; summary: ImportSummary; alreadyInCatalogue: number; totalInStarterList: number; }
+export interface BrandVisibility { brandId: number; brand: string; models: number; variants: number; visible: number; hidden: number; hiddenWithoutPrice: number; }
+export interface SetVisibility { visible: boolean; }
+
+// ----- inspection evidence: photos of the phone, the seller's ID photo, ID type and number -----
+export type EvidenceKind = 'PhonePhoto' | 'IdProof';
+export interface InspectionRequirements {
+  phonePhotosRequired: boolean; minPhonePhotos: number; maxPhonePhotos: number;
+  idTypeRequired: boolean; idNumberRequired: boolean; idPhotoRequired: boolean; maxIdPhotos: number; idTypes: string[];
+}
+export interface EvidencePhoto { id: number; kind: EvidenceKind; fileName: string; sizeBytes: number; uploadedBy: ChangeSource; uploadedByName: string; at: string; }
+export interface InspectionEvidence {
+  requirements: InspectionRequirements; phonePhotos: EvidencePhoto[]; idPhotos: EvidencePhoto[];
+  idType: string | null; idNumber: string | null; idRecordedByName: string | null; idRecordedAt: string | null;
+}
+export interface SaveIdentity { idType: string | null; idNumber: string | null; }
+export interface SaveInspectionSettings {
+  phonePhotosRequired: boolean; minPhonePhotos: number; maxPhonePhotos: number;
+  idTypeRequired: boolean; idNumberRequired: boolean; idPhotoRequired: boolean; maxIdPhotos: number; idTypes: string[];
+}

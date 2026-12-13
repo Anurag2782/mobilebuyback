@@ -5,7 +5,7 @@ import { AdminAuth } from './admin-auth';
 import { LoginResponse } from './admin.models';
 
 const session = (minutes: number): LoginResponse => ({
-  token: 'jwt-token', expiresAtUtc: new Date(Date.now() + minutes * 60_000).toISOString(), email: 'owner@shop.test', displayName: 'Owner',
+  token: 'jwt-token', expiresAtUtc: new Date(Date.now() + minutes * 60_000).toISOString(), email: 'owner@shop.test', displayName: 'Owner', role: 'Admin' as const,
 });
 
 describe('AdminAuth', () => {

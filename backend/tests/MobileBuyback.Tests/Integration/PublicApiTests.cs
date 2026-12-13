@@ -134,8 +134,8 @@ public class PublicApiTests(ApiFixture fx)
 
         var missing = Flow.Perfect.Where(kv => kv.Key != "screen").ToDictionary(kv => kv.Key, kv => kv.Value);
         var r1 = await Flow.CalculateAsync(api, phone, missing);
-        Assert.Equal(HttpStatusCode.BadRequest, r1.Status);
-        Assert.Contains("optionIds", r1.Text);
+        Assert.Equal(HttpStatusCode.OK, r1.Status);                  // nothing is compulsory online any more: skipped = base price + inspection
+        Assert.Contains("ManualReviewRequired", r1.Text);
 
         var two = await Flow.CalculateAsync(api, phone, Flow.With(("screen", new[] { "excellent", "minor_scratches" })));
         Assert.Equal(HttpStatusCode.BadRequest, two.Status);

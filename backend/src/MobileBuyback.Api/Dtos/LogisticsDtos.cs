@@ -27,7 +27,8 @@ public record PickupSummaryDto(string Date, string SlotLabel, string AddressLine
 // ----- admin: pickups -----
 public record PickupInfoDto(int Id, string AddressLine, string? Landmark, string Pincode, string PreferredDate, string PreferredSlotId,
     string PreferredSlotLabel, PickupStatus Status, string? ConfirmedDate, string? ConfirmedSlotId, string? ConfirmedSlotLabel,
-    string? AdminNote, DateTime? ConfirmedAt);
+    string? AdminNote, DateTime? ConfirmedAt,
+    int? AssignedAgentId, string? AssignedAgentName, string? CollectedByName, DateTime? CollectedAt);
 
 public record PickupListItemDto(PickupInfoDto Pickup, int RequestId, string Reference, string CustomerName, string CustomerMobile, string City,
     string Device, RequestStatus RequestStatus, DateTime CreatedAt);

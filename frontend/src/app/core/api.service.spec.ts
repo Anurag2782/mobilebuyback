@@ -29,7 +29,7 @@ describe('ApiService', () => {
   });
 
   it('submits multipart data with the JSON payload and photo files', () => {
-    const payload: SubmitPayload = { customerName: 'A B', mobile: '9876543210', city: 'Agra', variantId: 1, optionIds: [1],
+    const payload: SubmitPayload = { customerName: 'A B', mobile: '9876543210', email: 'a@example.com', city: 'Agra', variantId: 1, optionIds: [1],
       expectedEstimate: 1000, consentAccepted: true, pickup: null };
     const photo = new File(['x'], 'p.jpg', { type: 'image/jpeg' });
     api.submit(payload, [photo]).subscribe();

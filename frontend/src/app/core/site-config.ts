@@ -1,5 +1,5 @@
 /** Change these when the shop owner confirms the real details. */
 export const SITE = {
-  shopName: 'Your Shop Name',
+  shopName: 'Recell Hub',
   tagline: 'Sell your old phone for an instant estimate',
 };

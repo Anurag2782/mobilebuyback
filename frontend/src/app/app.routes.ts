@@ -15,4 +15,7 @@ export const routes: Routes = [
   { path: 'terms', title: 'Terms and privacy', loadComponent: () => import('./pages/legal').then(m => m.Legal) },
   { path: 'admin', loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES) },
   { path: '**', title: 'Not found', loadComponent: () => import('./pages/not-found').then(m => m.NotFound) },
+  { path: 'track/recover', title: 'Find my reference number', loadComponent: () => import('./pages/recover').then(m => m.Recover) },
+  { path: 'bill/:token', title: 'Your bill', loadComponent: () => import('./pages/bill').then(m => m.Bill) },
+  { path: 'bill', title: 'Your bill', loadComponent: () => import('./pages/bill').then(m => m.Bill) },
 ];

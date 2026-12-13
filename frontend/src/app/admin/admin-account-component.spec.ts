@@ -6,7 +6,7 @@ import { AdminAccount } from './admin-account';
 import { AdminApi } from './admin-api';
 import { AdminAuth } from './admin-auth';
 
-const fresh = { token: 'new-token', expiresAtUtc: '2030-01-01T00:00:00Z', email: 'owner@shop.test', displayName: 'Owner' };
+const fresh = { token: 'new-token', expiresAtUtc: '2030-01-01T00:00:00Z', email: 'owner@shop.test', displayName: 'Owner', role: 'Admin' as const };
 
 async function setup(changePassword: () => unknown) {
   const auth = { session: signal(fresh), adopt: vi.fn() };

@@ -8,6 +8,8 @@ public class BuybackRequest : BaseEntity
     public string CustomerName { get; set; } = "";
     public string CustomerMobile { get; set; } = "";
     public string City { get; set; } = "";
+    /// <summary>Needed for the bill and for finding a forgotten reference. Required for new requests; older requests have none.</summary>
+    public string? CustomerEmail { get; set; }
     public int DeviceVariantId { get; set; }
     public DeviceVariant? DeviceVariant { get; set; }
 
@@ -26,8 +28,32 @@ public class BuybackRequest : BaseEntity
     public DateTime? FinalOfferAt { get; set; }
     public int? FinalOfferByAdminId { get; set; }
 
+    // ----- physical inspection (answers can be corrected on the spot; the original quote snapshot never changes) -----
+    /// <summary>Set the first time the customer's answers were copied into RequestAnswers. Stops them being copied again after someone clears one.</summary>
+    public DateTime? InspectionStartedAt { get; set; }
+    public DateTime? InspectionCompletedAt { get; set; }
+    public int? InspectionByAdminId { get; set; }
+    public string? InspectionByName { get; set; }
+    /// <summary>Value recalculated from the inspected answers (null = no price, e.g. ineligible).</summary>
+    public decimal? InspectedAmount { get; set; }
+    public QuoteOutcome? InspectionOutcome { get; set; }
+    public string? InspectionAnswersJson { get; set; }
+    public string? InspectionRulesJson { get; set; }
+
+    // ----- identity of the seller, recorded at inspection (the photos are in InspectionPhotos) -----
+    public string? IdType { get; set; }
+    /// <summary>Stored as typed (upper case), EXCEPT Aadhaar: only the last 4 digits are kept ("XXXX XXXX 1234").</summary>
+    public string? IdNumber { get; set; }
+    public int? IdRecordedByAdminId { get; set; }
+    public string? IdRecordedByName { get; set; }
+    public DateTime? IdRecordedAt { get; set; }
+
     public QuoteSnapshot? QuoteSnapshot { get; set; }
     public PickupBooking? PickupBooking { get; set; }
+    public Invoice? Invoice { get; set; }
+    public List<InspectionPhoto> InspectionPhotos { get; set; } = new();
+    public List<RequestAnswer> Answers { get; set; } = new();
+    public List<AnswerChangeLog> AnswerChanges { get; set; } = new();
     public List<RequestPhoto> Photos { get; set; } = new();
     public List<RequestStatusHistory> StatusHistory { get; set; } = new();
     public List<PaymentRecord> Payments { get; set; } = new();

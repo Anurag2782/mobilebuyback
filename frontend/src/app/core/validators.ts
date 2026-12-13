@@ -19,6 +19,13 @@ export function indianMobile(control: AbstractControl): ValidationErrors | null 
   return /^[6-9]\d{9}$/.test(normalizeMobile(v)) ? null : { mobile: true };
 }
 
+/** Same shape check as the server: name@domain.tld, no spaces, no lists, no "Name <address>". */
+export function emailAddress(control: AbstractControl): ValidationErrors | null {
+  const v = ((control.value ?? '') as string).trim();
+  if (!v) return null;                       // "required" is a separate validator
+  return v.length >= 6 && v.length <= 200 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>.]+$/.test(v) && !v.endsWith('.') ? null : { email: true };
+}
+
 export const MAX_PHOTOS = 5;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

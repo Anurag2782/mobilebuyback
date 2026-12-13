@@ -6,7 +6,7 @@ import { ApiService, friendlyError, problemOf } from '../core/api.service';
 import { PickupOptions, PincodeCheck } from '../core/api.models';
 import { SellFlow } from '../core/sell-flow';
 import { SubmitPayload } from '../core/api.models';
-import { MAX_PHOTOS, indianMobile, validatePhotos } from '../core/validators';
+import { MAX_PHOTOS, emailAddress, indianMobile, validatePhotos } from '../core/validators';
 import { InrPipe } from '../shared/inr.pipe';
 import { Stepper } from '../shared/stepper';
 import { Icon } from '../shared/icon';
@@ -33,6 +33,12 @@ import { Icon } from '../shared/icon';
           <span class="field__label">Mobile number</span>
           <input class="input" formControlName="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="98765 43210" />
           @if (show('mobile')) { <span class="field__error" role="alert">Enter a valid 10-digit Indian mobile number.</span> }
+        </label>
+        <label class="field">
+        <span class="field__label">Email address</span>
+          <input class="input" formControlName="email" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="name@example.com" />
+          <span class="muted small">We email your reference number and, later, your bill here.</span>
+          @if (show('email')) { <span class="field__error" role="alert">Enter a valid email address.</span> }
         </label>
 
         <label class="field">
@@ -132,6 +138,7 @@ export class Details {
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100)] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, emailAddress] }),
     mobile: new FormControl('', { nonNullable: true, validators: [Validators.required, indianMobile] }),
     city: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100)] }),
     consent: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
@@ -166,7 +173,7 @@ export class Details {
   protected readonly sending = signal(false);
   protected readonly errorMessage = signal('');
 
-  protected show(name: 'name' | 'mobile' | 'city' | 'consent'): boolean {
+  protected show(name: 'name' | 'mobile' | 'email' | 'city' | 'consent'): boolean {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || c.dirty);
   }
@@ -215,7 +222,7 @@ export class Details {
     }
     this.sending.set(true);
     this.api.submit({
-      customerName: v.name.trim(), mobile: v.mobile, city: v.city.trim(), variantId: variant.id, optionIds,
+      customerName: v.name.trim(), mobile: v.mobile, email: v.email.trim(), city: v.city.trim(), variantId: variant.id, optionIds,
       expectedEstimate: quote.estimatedValue, consentAccepted: v.consent, pickup,
     }, this.files()).subscribe({
       next: s => { this.flow.contactMobile.set(v.mobile); this.flow.submission.set(s); this.sending.set(false); this.router.navigate(['/sell/done']); },

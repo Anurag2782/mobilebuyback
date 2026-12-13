@@ -10,8 +10,8 @@ public class LoginRequest
     [Required, MaxLength(200)] public string Password { get; set; } = "";
 }
 
-public record LoginResponse(string Token, DateTime ExpiresAtUtc, string Email, string DisplayName);
-public record AdminProfile(int Id, string Email, string DisplayName);
+public record LoginResponse(string Token, DateTime ExpiresAtUtc, string Email, string DisplayName, StaffRole Role);
+public record AdminProfile(int Id, string Email, string DisplayName, StaffRole Role);
 
 public class ChangePasswordRequest
 {
@@ -37,7 +37,7 @@ public record RequestDetailDto(
     decimal EstimatedAmount, decimal? FinalOfferAmount, string? FinalOfferReason, DateTime? FinalOfferAt,
     string? InternalNotes, SnapshotView Quote,
     IReadOnlyList<PhotoDto> Photos, IReadOnlyList<StatusHistoryDto> History, IReadOnlyList<PaymentDto> Payments,
-    decimal TotalPaid, IReadOnlyList<RequestStatus> AllowedStatuses, PickupInfoDto? Pickup);
+    decimal TotalPaid, IReadOnlyList<RequestStatus> AllowedStatuses, PickupInfoDto? Pickup, string? CustomerEmail);
 
 public class UpdateNotesRequest
 {

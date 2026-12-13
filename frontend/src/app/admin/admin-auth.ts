@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
-import { LoginResponse } from './admin.models';
+import { LoginResponse, StaffRole } from './admin.models';
 
 const KEY = 'mbb_admin_session';
 
@@ -17,6 +17,9 @@ export class AdminAuth {
     const s = this.session();
     return !!s && Date.parse(s.expiresAtUtc) > Date.now();
   });
+
+  /** Old sessions saved before roles existed have no role: they were all the owner. */
+  readonly role = computed<StaffRole>(() => this.session()?.role ?? 'Admin');
 
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/admin/auth/login', { email, password }).pipe(

@@ -5,7 +5,7 @@ import { OfferPanel } from './admin-offer-panel';
 import { RequestDetail, RequestStatus } from './admin.models';
 
 const make = (o: Partial<RequestDetail> = {}): RequestDetail => ({
-  id: 7, reference: 'MB-1', status: 'UnderReview', customerName: 'A', customerMobile: '9876543210', city: 'Agra', createdAt: '', consentAcceptedAt: '', consentVersion: 'v1',
+  id: 7, reference: 'MB-1', status: 'UnderReview', customerName: 'A', customerMobile: '9876543210', customerEmail: null, city: 'Agra', createdAt: '', consentAcceptedAt: '', consentVersion: 'v1',
   estimatedAmount: 16160, finalOfferAmount: null, finalOfferReason: null, finalOfferAt: null, internalNotes: null,
   quote: {} as RequestDetail['quote'], photos: [], history: [], payments: [], totalPaid: 0, allowedStatuses: [], pickup: null, ...o,
 });

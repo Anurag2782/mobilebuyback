@@ -9,11 +9,12 @@ const questions: Question[] = [
 ];
 
 describe('condition form', () => {
-  it('is invalid until required single-choice questions are answered', () => {
+  it('never blocks the customer: every question may be skipped', () => {
     const form = buildConditionForm(questions);
-    expect(form.invalid).toBe(true);
-    form.controls[controlName(questions[0])].setValue(10);
     expect(form.valid).toBe(true);
+    expect(selectedOptionIds(questions, form)).toEqual([]);
+    form.controls[controlName(questions[0])].setValue(10);
+    expect(selectedOptionIds(questions, form)).toEqual([10]);
   });
 
   it('treats multiple-choice questions as optional and starting empty', () => {

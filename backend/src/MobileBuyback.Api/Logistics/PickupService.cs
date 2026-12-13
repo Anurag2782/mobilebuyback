@@ -63,7 +63,8 @@ public class PickupService(AppDbContext db, TimeProvider time)
     // ---------------- admin ----------------
     public static PickupInfoDto ToInfo(PickupBooking b) => new(b.Id, b.AddressLine, b.Landmark, b.Pincode, D(b.PreferredDate), b.PreferredSlot,
         PickupSlots.LabelFor(b.PreferredSlot), b.Status, b.ConfirmedDate is { } cd ? D(cd) : null, b.ConfirmedSlot,
-        b.ConfirmedSlot is null ? null : PickupSlots.LabelFor(b.ConfirmedSlot), b.AdminNote, b.ConfirmedAt);
+        b.ConfirmedSlot is null ? null : PickupSlots.LabelFor(b.ConfirmedSlot), b.AdminNote, b.ConfirmedAt,
+        b.AssignedAgentId, b.AssignedAgentName, b.CollectedByName, b.CollectedAt);
 
     private record Row(PickupBooking B, int RequestId, string Reference, string CustomerName, string CustomerMobile, string City,
         string Brand, string Model, int RamGb, int StorageGb, RequestStatus RequestStatus, DateTime CreatedAt);
@@ -93,7 +94,7 @@ public class PickupService(AppDbContext db, TimeProvider time)
     /// <summary>The owner confirms, reschedules, completes or cancels a pickup. Everything is also noted in the request's history.</summary>
     public async Task<PickupInfoDto> UpdateAsync(int pickupId, int adminId, UpdatePickupRequest req, CancellationToken ct)
     {
-        var b = await db.PickupBookings.Include(x => x.BuybackRequest).FirstOrDefaultAsync(x => x.Id == pickupId, ct) ?? throw ApiException.NotFound("Pickup");
+        var b = await db.PickupBookings.Include(x => x.BuybackRequest).Include(x => x.Assignments).FirstOrDefaultAsync(x => x.Id == pickupId, ct) ?? throw ApiException.NotFound("Pickup");
         var settings = View(await SettingsRowAsync(ct));
         PickupSlots.TryParse(settings.Slots, out var slots, out _);
         var today = DateOnly.FromDateTime(PickupSlots.ToIst(time.GetUtcNow().UtcDateTime));
@@ -115,7 +116,18 @@ public class PickupService(AppDbContext db, TimeProvider time)
             b.ConfirmedDate = date; b.ConfirmedSlot = req.ConfirmedSlot; b.ConfirmedByAdminId = adminId; b.ConfirmedAt = time.GetUtcNow().UtcDateTime;
             history = $"Pickup {(before == PickupStatus.Confirmed ? "rescheduled" : "confirmed")} for {D(date!.Value)}, {PickupSlots.LabelFor(req.ConfirmedSlot)}";
         }
-        else history = $"Pickup {(req.Status == PickupStatus.Completed ? "completed (phone collected)" : "cancelled")}";
+        else if (req.Status == PickupStatus.Completed)
+        {
+            // Credit the agent who was assigned (they went to the customer); with nobody assigned, credit whoever clicked.
+            var actor = await db.AdminUsers.AsNoTracking().Where(a => a.Id == adminId).Select(a => a.DisplayName).FirstOrDefaultAsync(ct) ?? "Admin";
+            PickupCompletion.Complete(b, adminId, actor, time.GetUtcNow().UtcDateTime);
+            history = $"Pickup completed (phone collected by {b.CollectedByName})";
+        }
+        else
+        {
+            PickupCompletion.EndAssignment(b, AssignmentStatus.Cancelled, time.GetUtcNow().UtcDateTime);
+            history = "Pickup cancelled";
+        }
         if (note is not null) b.AdminNote = note;
         b.Status = req.Status;
         b.BuybackRequest!.StatusHistory.Add(new RequestStatusHistory

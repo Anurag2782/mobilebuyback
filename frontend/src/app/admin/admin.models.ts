@@ -1,10 +1,11 @@
 // Mirrors backend/src/MobileBuyback.Api/Dtos/AdminDtos.cs
-import { PickupStatus, QuoteOutcome, RequestStatus } from '../core/api.models';
-export type { RequestStatus };
+import { PickupStatus, QuoteOutcome } from '../core/api.models';
 
+export type RequestStatus = 'New' | 'UnderReview' | 'OfferMade' | 'Accepted' | 'Rejected' | 'Completed' | 'Cancelled';
 export type RuleKind = 'Deduction' | 'Bonus' | 'ManualReview' | 'Ineligible';
 
-export interface LoginResponse { token: string; expiresAtUtc: string; email: string; displayName: string; }
+export type StaffRole = 'Admin' | 'PickupAgent';
+export interface LoginResponse { token: string; expiresAtUtc: string; email: string; displayName: string; role: StaffRole; }
 
 export interface DashboardCounts {
   total: number; new: number; underReview: number; offerMade: number; accepted: number; completed: number; rejected: number; cancelled: number; pendingPickups: number;
@@ -37,7 +38,7 @@ export interface HistoryEntry { fromStatus: RequestStatus | null; toStatus: Requ
 export interface PaymentInfo { id: number; amount: number; method: PaymentMethod; paymentReference: string | null; paidAt: string; notes: string | null; }
 
 export interface RequestDetail {
-  id: number; reference: string; status: RequestStatus; customerName: string; customerMobile: string; city: string;
+  id: number; reference: string; status: RequestStatus; customerName: string; customerMobile: string; customerEmail: string | null; city: string;
   createdAt: string; consentAcceptedAt: string; consentVersion: string;
   estimatedAmount: number; finalOfferAmount: number | null; finalOfferReason: string | null; finalOfferAt: string | null;
   internalNotes: string | null; quote: SnapshotView;
@@ -48,6 +49,7 @@ export interface RequestDetail {
 export interface PickupInfo {
   id: number; addressLine: string; landmark: string | null; pincode: string; preferredDate: string; preferredSlotId: string; preferredSlotLabel: string;
   status: PickupStatus; confirmedDate: string | null; confirmedSlotId: string | null; confirmedSlotLabel: string | null; adminNote: string | null; confirmedAt: string | null;
+  assignedAgentId: number | null; assignedAgentName: string | null; collectedByName: string | null; collectedAt: string | null;
 }
 
 export type PaymentMethod = 'Cash' | 'Upi' | 'BankTransfer' | 'Other';

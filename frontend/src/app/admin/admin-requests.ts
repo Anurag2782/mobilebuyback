@@ -40,18 +40,18 @@ import { STATUSES, statusClass, statusLabel } from './status';
           } @else {
             <p class="muted">{{ r.totalCount }} request{{ r.totalCount === 1 ? '' : 's' }}</p>
             <div class="table-wrap">
-              <table class="list">
+              <table class="list stack">
                 <thead><tr><th>Reference</th><th>Customer</th><th>Phone</th><th>Estimate</th><th>Final offer</th><th>Status</th><th>Submitted</th></tr></thead>
                 <tbody>
                   @for (x of r.items; track x.id) {
                     <tr>
-                      <td><a [routerLink]="['/admin/requests', x.id]">{{ x.reference }}</a></td>
-                      <td>{{ x.customerName }}<small>{{ x.customerMobile }} · {{ x.city }}</small></td>
-                      <td>{{ x.device }}@if (x.hasPickup) { <small><span class="chip">Home pickup</span></small> }@if (x.photoCount) { <small>{{ x.photoCount }} photo(s)</small> }</td>
-                      <td>{{ x.estimatedAmount | inr }}@if (x.outcome === 'ManualReviewRequired') { <small>needs inspection</small> }</td>
-                      <td>{{ x.finalOfferAmount | inr }}</td>
-                      <td><span [class]="'badge ' + cls(x.status)">{{ label(x.status) }}</span></td>
-                      <td>{{ x.createdAt | date: 'dd MMM y, h:mm a' }}</td>
+                      <td data-label="Reference"><a [routerLink]="['/admin/requests', x.id]">{{ x.reference }}</a></td>
+                      <td data-label="Customer">{{ x.customerName }}<small>{{ x.customerMobile }} · {{ x.city }}</small></td>
+                      <td data-label="Phone">{{ x.device }}@if (x.hasPickup) { <small><span class="chip">Home pickup</span></small> }@if (x.photoCount) { <small>{{ x.photoCount }} photo(s)</small> }</td>
+                      <td data-label="Estimate">{{ x.estimatedAmount | inr }}@if (x.outcome === 'ManualReviewRequired') { <small>needs inspection</small> }</td>
+                      <td data-label="Final offer">{{ x.finalOfferAmount | inr }}</td>
+                      <td data-label="Status"><span [class]="'badge ' + cls(x.status)">{{ label(x.status) }}</span></td>
+                      <td data-label="Submitted">{{ x.createdAt | date: 'dd MMM y, h:mm a' }}</td>
                     </tr>
                   }
                 </tbody>

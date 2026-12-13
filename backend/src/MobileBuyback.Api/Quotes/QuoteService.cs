@@ -42,7 +42,7 @@ public class QuoteService(AppDbContext db, TimeProvider time)
             .ToList();
 
         var distinctIds = optionIds.Distinct().ToList();
-        var problems = AnswerValidator.Validate(defs, distinctIds);
+        var problems = AnswerValidator.Validate(defs, distinctIds, enforceRequired: false);   // nothing is compulsory online
         if (problems.Count > 0) throw ApiException.Validation("optionIds", problems.ToArray());
 
         var selected = questions
@@ -64,6 +64,17 @@ public class QuoteService(AppDbContext db, TimeProvider time)
         var request = new ValuationRequest(variant.BaseBuybackValue, variant.DeviceModelId, selected,
             time.GetUtcNow().UtcDateTime);
         var result = ValuationEngine.Calculate(request, rules, settings);
+
+        // Skipped questions are fine: the estimate simply starts from the base price and is flagged for physical inspection.
+        var askable = defs.Where(d => d.OptionIds.Count > 0).ToList();
+        var skipped = askable.Count(d => !d.OptionIds.Any(distinctIds.Contains));
+        if (skipped > 0 && result.Outcome != QuoteOutcome.Ineligible)
+        {
+            var note = skipped == askable.Count
+                ? "You did not answer any condition questions, so this estimate is the base price. The shop will check your phone and make the final offer after inspection."
+                : $"{skipped} question(s) were skipped. The shop will check them when it inspects your phone.";
+            result = result with { Outcome = QuoteOutcome.ManualReviewRequired, Warnings = result.Warnings.Append(note).ToList() };
+        }
 
         return new QuoteComputation(variant.Id, variant.DeviceModel!.Brand!.Name, variant.DeviceModel.Name,
             variant.RamGb, variant.StorageGb, request, result,

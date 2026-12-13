@@ -17,3 +17,15 @@ public enum QuoteOutcome { Estimated, ManualReviewRequired, Ineligible }
 public enum PaymentMethod { Cash, Upi, BankTransfer, Other }
 
 public enum PickupStatus { Requested, Confirmed, Completed, Cancelled }
+
+/// <summary>What a staff login may do. Admin = shop owner (everything). PickupAgent = sees only the pickups assigned to them.</summary>
+public enum StaffRole { Admin, PickupAgent }
+
+/// <summary>Active = the agent currently responsible. The others are history and are never deleted.</summary>
+public enum AssignmentStatus { Active, Reassigned, Completed, Cancelled }
+
+/// <summary>Who chose or changed an answer.</summary>
+public enum ChangeSource { Customer, PickupAgent, Admin }
+
+/// <summary>What an inspection photo shows: the phone itself, or the seller's identity proof.</summary>
+public enum EvidenceKind { PhonePhoto, IdProof }

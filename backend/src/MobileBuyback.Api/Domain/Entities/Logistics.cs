@@ -40,4 +40,29 @@ public class PickupBooking : BaseEntity
     public string? AdminNote { get; set; }
     public int? ConfirmedByAdminId { get; set; }
     public DateTime? ConfirmedAt { get; set; }
+
+    /// <summary>The agent currently responsible (null = nobody assigned). Name is copied so history stays readable if the account is renamed.</summary>
+    public int? AssignedAgentId { get; set; }
+    public string? AssignedAgentName { get; set; }
+    /// <summary>Who physically collected the phone / bought it from the customer. Set once, when the pickup is completed.</summary>
+    public int? CollectedByAdminId { get; set; }
+    public string? CollectedByName { get; set; }
+    public DateTime? CollectedAt { get; set; }
+
+    public List<PickupAssignment> Assignments { get; set; } = new();
+}
+
+/// <summary>One row each time a pickup is given to an agent. Reassigning closes the old row and adds a new one: nothing is overwritten.</summary>
+public class PickupAssignment : BaseEntity
+{
+    public int PickupBookingId { get; set; }
+    public PickupBooking? PickupBooking { get; set; }
+    public int AgentId { get; set; }
+    public AdminUser? Agent { get; set; }
+    public string AgentName { get; set; } = "";
+    public int AssignedByAdminId { get; set; }
+    public string AssignedByName { get; set; } = "";
+    public AssignmentStatus Status { get; set; } = AssignmentStatus.Active;
+    public DateTime? EndedAt { get; set; }
+    public string? Note { get; set; }
 }

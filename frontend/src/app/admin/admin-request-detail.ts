@@ -10,12 +10,14 @@ import { RequestDetail } from './admin.models';
 import { OfferPanel } from './admin-offer-panel';
 import { PaymentPanel } from './admin-payment-panel';
 import { PickupPanel } from './admin-pickup-panel';
+import { InspectionPanel } from './inspection-panel';
+import { InvoicePanel } from './admin-invoice-panel';
 import { StatusPanel } from './admin-status-panel';
 import { statusClass, statusLabel } from './status';
 
 @Component({
   selector: 'app-admin-request-detail',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, InrPipe, StateView, OfferPanel, StatusPanel, PaymentPanel, PickupPanel],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, InrPipe, StateView, OfferPanel, StatusPanel, PaymentPanel, PickupPanel, InspectionPanel, InvoicePanel],
   template: `
     <a routerLink="/admin/requests" class="back">← All requests</a>
     @switch (state()) {
@@ -33,6 +35,7 @@ import { statusClass, statusLabel } from './status';
             <dl class="kv">
               <dt>Name</dt><dd>{{ r.customerName }}</dd>
               <dt>Mobile</dt><dd><a [href]="'tel:' + r.customerMobile">{{ r.customerMobile }}</a></dd>
+              <dt>Email</dt><dd>@if (r.customerEmail) { <a [href]="'mailto:' + r.customerEmail">{{ r.customerEmail }}</a> } @else { <span class="muted">not given</span> }</dd>
               <dt>City</dt><dd>{{ r.city }}</dd>
               <dt>Submitted</dt><dd>{{ r.createdAt | date: 'medium' }}</dd>
               <dt>Consent</dt><dd>Accepted {{ r.consentAcceptedAt | date: 'medium' }} (terms {{ r.consentVersion }})</dd>
@@ -64,6 +67,8 @@ import { statusClass, statusLabel } from './status';
           </section>
 
           @if (r.pickup; as pk) { <app-pickup-panel [pickup]="pk" (changed)="reload()" /> }
+          <app-inspection-panel mode="admin" [id]="r.id" (changed)="reload()" />
+          @if (r.status === 'Completed') { <app-invoice-panel [requestId]="r.id" [status]="r.status" (changed)="reload()" /> }
           <app-offer-panel [detail]="r" (updated)="onUpdated($event)" />
           <app-status-panel [detail]="r" (updated)="onUpdated($event)" />
           <app-payment-panel [detail]="r" (updated)="onUpdated($event)" />

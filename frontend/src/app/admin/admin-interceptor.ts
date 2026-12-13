@@ -6,9 +6,9 @@ import { AdminAuth } from './admin-auth';
 
 const LOGIN_URL = '/api/admin/auth/login';
 
-/** Adds the login token to /api/admin calls, and sends the admin to the login page if the token is rejected. */
+/** Adds the login token to /api/admin and /api/agent calls, and sends the admin to the login page if the token is rejected. */
 export const adminInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith('/api/admin') || req.url === LOGIN_URL) return next(req);
+  if (!(req.url.startsWith('/api/admin') || req.url.startsWith('/api/agent')) || req.url === LOGIN_URL) return next(req);
   const auth = inject(AdminAuth);
   const router = inject(Router);
   const token = auth.token();

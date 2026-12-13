@@ -231,7 +231,7 @@ public static class Flow
 
     public static object Payload(int variantId, int[] optionIds, decimal? expected = null, bool consent = true, string mobile = "98765 43210") => new
     {
-        customerName = "Asha Verma", mobile, city = "Agra", variantId, optionIds, expectedEstimate = expected, consentAccepted = consent,
+        customerName = "Asha Verma", mobile, email = "asha@example.com", city = "Agra", variantId, optionIds, expectedEstimate = expected, consentAccepted = consent,
     };
 
     public static async Task<Reply> CalculateAsync(ApiClient api, Phone phone, Dictionary<string, string[]> answers) =>

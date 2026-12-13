@@ -38,6 +38,11 @@ services:
       Shop__Name: ${SHOP_NAME}
       Shop__Phone: ${SHOP_PHONE}
       Shop__Address: ${SHOP_ADDRESS}
+      Shop__Gstin: ${SHOP_GSTIN:-}
+      Email__User: ${EMAIL_USER:-}
+      Email__Password: ${EMAIL_APP_PASSWORD:-}
+      Email__FromName: ${SHOP_NAME}
+      Email__PublicBaseUrl: https://${DOMAIN}
       Seed__SampleCatalogue: "false"
       Uploads__Path: /app/uploads
     volumes:

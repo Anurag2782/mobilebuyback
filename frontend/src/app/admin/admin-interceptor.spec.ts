@@ -20,7 +20,7 @@ describe('adminInterceptor', () => {
     ctrl = TestBed.inject(HttpTestingController);
     auth = TestBed.inject(AdminAuth);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    auth.session.set({ token: 'T0KEN', expiresAtUtc: new Date(Date.now() + 600_000).toISOString(), email: 'a', displayName: 'A' });
+    auth.session.set({ token: 'T0KEN', expiresAtUtc: new Date(Date.now() + 600_000).toISOString(), email: 'a', displayName: 'A', role: 'Admin' as const });
   });
 
   it('adds the bearer token to admin API calls', () => {

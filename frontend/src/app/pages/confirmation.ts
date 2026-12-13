@@ -12,6 +12,7 @@ import { Icon } from '../shared/icon';
       <div class="container page">
         <div class="success-hero" role="status"><div class="tick"><app-icon name="check" [size]="36" /></div><h1>Request received. Thank you!</h1><p class="muted">Keep your reference number safe. The shop will ask for it.</p></div>
         <h2>Your reference number</h2>
+        <p class="muted">We have also emailed it to you. Keep it: you need it, with your mobile number, to track your request.</p>
         <div class="reference card">
           <span class="reference__code">{{ s.reference }}</span>
           <button type="button" class="btn btn--secondary" (click)="copy(s.reference)">{{ copied() ? 'Copied' : 'Copy' }}</button>

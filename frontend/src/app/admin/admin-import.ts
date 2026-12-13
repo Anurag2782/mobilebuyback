@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { friendlyError } from '../core/api.service';
 import { InrPipe } from '../shared/inr.pipe';
 import { AdminManagementApi } from './admin-management-api';
+import { AdminStarter } from './admin-starter';
 import { saveBlob } from './download';
 import { ImportAction, ImportApply, ImportPreview } from './management.models';
 
@@ -12,8 +13,11 @@ const ACTION_TEXT: Record<ImportAction, string> = {
 /** Add or update many phones and prices from an Excel/CSV sheet: download template, upload, review, apply. */
 @Component({
   selector: 'app-admin-import',
-  imports: [InrPipe],
+  imports: [InrPipe, AdminStarter],
   template: `
+    <h1>Phones: starter list, prices and publishing</h1>
+    <app-admin-starter />
+
     <h2>Import / export prices (Excel)</h2>
     <p class="muted">Add many phones and base prices at once. 1) Download the template or export your current prices. 2) Edit it in Excel. 3) Upload it here and check the preview. 4) Click Apply.
       Columns: Brand, Model, RAM (GB), Storage (GB), Base buyback value, and optionally Release year and Active (Yes/No).</p>

@@ -1,14 +1,16 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { PickupStatus } from '../core/api.models';
 import { friendlyError } from '../core/api.service';
 import { AdminManagementApi } from './admin-management-api';
 import { PickupInfo } from './admin.models';
+import { DatePipe } from '@angular/common';
+import { PickupAssignment, Staff } from './management.models';
 
 /** On a request that has home pickup: shows the address/time and lets the owner confirm, reschedule, complete or cancel. */
 @Component({
   selector: 'app-pickup-panel',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DatePipe],
   template: `
     <section class="card">
       <h2>Home pickup <span [class]="'badge ' + cls(pickup().status)">{{ pickup().status }}</span></h2>
@@ -17,7 +19,26 @@ import { PickupInfo } from './admin.models';
         <dt>Customer asked for</dt><dd>{{ pickup().preferredDate }}, {{ pickup().preferredSlotLabel }}</dd>
         @if (pickup().confirmedDate) { <dt>Confirmed for</dt><dd><strong>{{ pickup().confirmedDate }}, {{ pickup().confirmedSlotLabel }}</strong></dd> }
         @if (pickup().adminNote) { <dt>Note</dt><dd>{{ pickup().adminNote }}</dd> }
+        <dt>Pickup agent</dt><dd>@if (pickup().assignedAgentName) { <strong>{{ pickup().assignedAgentName }}</strong> } @else { <span class="muted">Nobody assigned yet</span> }</dd>
+        @if (pickup().collectedByName) { <dt>Phone collected by</dt><dd><strong>{{ pickup().collectedByName }}</strong>@if (pickup().collectedAt) { <br /><span class="muted small">{{ pickup().collectedAt | date: 'dd MMM y, h:mm a' }}</span> }</dd> }
       </dl>
+
+      @if (pickup().status === 'Requested' || pickup().status === 'Confirmed') {
+        <div class="assign">
+          <label class="field"><span class="field__label">{{ pickup().assignedAgentId ? 'Give this pickup to a different agent' : 'Give this pickup to an agent' }}</span>
+            <select class="input" [value]="chosenAgent()" (change)="chosenAgent.set(+$any($event.target).value)">
+              <option value="0">Choose an agent…</option>
+              @for (a of agentOptions(); track a.id) { <option [value]="a.id">{{ a.displayName }}{{ a.openPickups ? ' (' + a.openPickups + ' open)' : '' }}</option> }
+            </select></label>
+          <button class="btn btn--secondary" type="button" [disabled]="busy() || chosenAgent() === 0" (click)="assign()">{{ pickup().assignedAgentId ? 'Reassign' : 'Assign agent' }}</button>
+          @if (agentOptions().length === 0 && agentsLoaded()) { <p class="muted small">No active agents yet. Add one under Pickups and pincodes → Pickup agents.</p> }
+        </div>
+      }
+      @if (history().length > 1 || (history().length === 1 && history()[0].status !== 'Active')) {
+        <details class="assign-history"><summary>Who handled this pickup ({{ history().length }})</summary>
+          <ol>@for (h of history(); track h.id) { <li><strong>{{ h.agentName }}</strong> · {{ h.status }} · assigned {{ h.assignedAt | date: 'dd MMM, h:mm a' }} by {{ h.assignedByName }}@if (h.endedAt) { · ended {{ h.endedAt | date: 'dd MMM, h:mm a' }} }@if (h.note) { <br /><span class="muted small">{{ h.note }}</span> }</li> }</ol>
+        </details>
+      }
       @if (pickup().status === 'Requested' || pickup().status === 'Confirmed') {
         <form [formGroup]="form" novalidate>
           <div class="form-grid">
@@ -42,8 +63,17 @@ export class PickupPanel implements OnInit {
   readonly changed = output<void>();
   private readonly api = inject(AdminManagementApi);
   protected readonly slots = signal<{ id: string; label: string }[]>([]);
+  protected readonly agentOptions = signal<Staff[]>([]);
+  protected readonly agentsLoaded = signal(false);
+  protected readonly chosenAgent = signal(0);
+  protected readonly history = signal<PickupAssignment[]>([]);
   protected readonly busy = signal(false); protected readonly message = signal(''); protected readonly failed = signal(false);
   protected readonly form = new FormGroup({ date: new FormControl('', { nonNullable: true }), slot: new FormControl('', { nonNullable: true }), note: new FormControl('', { nonNullable: true }) });
+
+  constructor() {
+    // Reload the agent list and the assignment history whenever the pickup is refreshed (e.g. after reassigning).
+    effect(() => { this.pickup(); untracked(() => this.loadAgents()); });
+  }
 
   protected cls(s: PickupStatus): string { return s === 'Requested' ? 'badge--new' : s === 'Confirmed' ? 'badge--progress' : s === 'Completed' ? 'badge--good' : 'badge--bad'; }
 
@@ -56,6 +86,19 @@ export class PickupPanel implements OnInit {
         if (!all.some(x => x.id === p.preferredSlotId)) all.unshift({ id: p.preferredSlotId, label: p.preferredSlotLabel });
         this.slots.set(all.map(x => ({ id: x.id, label: x.id === p.preferredSlotId ? p.preferredSlotLabel : this.label(x.id) })));
       },
+    });
+  }
+
+  private loadAgents(): void {
+    this.api.agents().subscribe({ next: a => { this.agentOptions.set(a.filter(x => x.isActive && x.id !== this.pickup().assignedAgentId)); this.agentsLoaded.set(true); } });
+    this.api.pickupAssignments(this.pickup().id).subscribe({ next: h => this.history.set(h) });
+  }
+
+  protected assign(): void {
+    this.busy.set(true); this.message.set('');
+    this.api.assignPickup(this.pickup().id, { agentId: this.chosenAgent(), note: this.form.getRawValue().note.trim() || null }).subscribe({
+      next: () => { this.busy.set(false); this.failed.set(false); this.chosenAgent.set(0); this.changed.emit(); },
+      error: e => { this.busy.set(false); this.failed.set(true); this.message.set(friendlyError(e)); },
     });
   }
 

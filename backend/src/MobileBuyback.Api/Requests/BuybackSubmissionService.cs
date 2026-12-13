@@ -17,6 +17,8 @@ public class ShopOptions
     public string Name { get; set; } = "TO BE CONFIGURED";
     public string Phone { get; set; } = "TO BE CONFIGURED";
     public string Address { get; set; } = "TO BE CONFIGURED";
+    /// <summary>Optional. Printed on the bill when set.</summary>
+    public string Gstin { get; set; } = "";
     public string PickupNextSteps { get; set; } =
         "We have received your pickup request. The shop will call you to confirm the date and time. Please keep your phone, its charger and a valid ID ready.";
     public string NextSteps { get; set; } =
@@ -27,7 +29,8 @@ public static class ConsentTerms { public const string CurrentVersion = "2026-06
 
 public class BuybackSubmissionService(
     AppDbContext db, QuoteService quotes, PhotoStorage storage, TimeProvider time,
-    IOptions<UploadOptions> uploadOptions, IOptions<ShopOptions> shopOptions, MobileBuyback.Api.Logistics.PickupService pickups)
+    IOptions<UploadOptions> uploadOptions, IOptions<ShopOptions> shopOptions, MobileBuyback.Api.Logistics.PickupService pickups,
+    MobileBuyback.Api.Notifications.EmailQueue emailQueue, IOptions<MobileBuyback.Api.Notifications.EmailOptions> emailOptions)
 {
     public static List<string> ValidatePayload(SubmitRequestPayload p)
     {
@@ -36,6 +39,7 @@ public class BuybackSubmissionService(
         var errors = results.Select(r => r.ErrorMessage ?? "Invalid value.").ToList();
         if (!p.ConsentAccepted) errors.Add("You must accept the estimate and inspection terms.");
         if (!MobileNumber.TryNormalize(p.Mobile, out _)) errors.Add("Enter a valid 10-digit Indian mobile number.");
+        if (!MobileBuyback.Api.Notifications.EmailAddress.TryNormalize(p.Email, out _)) errors.Add("Enter a valid email address. We send your reference number and your bill there.");
         return errors;
     }
 
@@ -44,6 +48,7 @@ public class BuybackSubmissionService(
         var problems = ValidatePayload(p);
         if (problems.Count > 0) throw ApiException.Validation("payload", problems.ToArray());
         MobileNumber.TryNormalize(p.Mobile, out var mobile);
+        MobileBuyback.Api.Notifications.EmailAddress.TryNormalize(p.Email, out var customerEmail);
 
         // Authoritative recalculation. The browser's number is never trusted.
         var quote = await quotes.ComputeAsync(p.VariantId, p.OptionIds, ct);
@@ -87,6 +92,7 @@ public class BuybackSubmissionService(
                 Reference = reference,
                 CustomerName = p.CustomerName.Trim(),
                 CustomerMobile = mobile,
+                CustomerEmail = customerEmail,
                 City = p.City.Trim(),
                 DeviceVariantId = quote.VariantId,
                 EstimatedAmount = result.FinalEstimate.Value,
@@ -110,6 +116,9 @@ public class BuybackSubmissionService(
             await db.SaveChangesAsync(ct);   // request + snapshot + photos + history are saved in one transaction
 
             var shop = shopOptions.Value;
+            // Email the reference number so a forgotten one can always be found (queued: never slows the customer down).
+            emailQueue.Enqueue(MobileBuyback.Api.Notifications.EmailTemplates.RequestReceived(customerEmail, shop.Name, reference,
+                $"{quote.Brand} {quote.Model}", emailOptions.Value.Link("/track?reference=" + reference)));
             return new SubmissionResponse(reference, token, $"{quote.Brand} {quote.Model} ({quote.RamGb}GB/{quote.StorageGb}GB)",
                 result.FinalEstimate.Value, result.Outcome, result.Warnings, result.Disclaimer, booking is null ? shop.NextSteps : shop.PickupNextSteps,
                 shop.Name, shop.Phone, shop.Address, booking is null ? null : MobileBuyback.Api.Logistics.PickupService.Summary(booking));

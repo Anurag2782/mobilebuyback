@@ -23,6 +23,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ServiceablePincode> ServiceablePincodes => Set<ServiceablePincode>();
     public DbSet<PickupSettings> PickupSettings => Set<PickupSettings>();
     public DbSet<PickupBooking> PickupBookings => Set<PickupBooking>();
+    public DbSet<PickupAssignment> PickupAssignments => Set<PickupAssignment>();
+    public DbSet<RequestAnswer> RequestAnswers => Set<RequestAnswer>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InspectionPhoto> InspectionPhotos => Set<InspectionPhoto>();
+    public DbSet<InspectionSettings> InspectionSettings => Set<InspectionSettings>();
+    public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
+    public DbSet<AnswerChangeLog> AnswerChangeLogs => Set<AnswerChangeLog>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder cb)
     {
@@ -37,6 +44,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         cb.Properties<QuoteOutcome>().HaveConversion<string>().HaveMaxLength(30);
         cb.Properties<PaymentMethod>().HaveConversion<string>().HaveMaxLength(30);
         cb.Properties<PickupStatus>().HaveConversion<string>().HaveMaxLength(30);
+        cb.Properties<StaffRole>().HaveConversion<string>().HaveMaxLength(30);
+        cb.Properties<AssignmentStatus>().HaveConversion<string>().HaveMaxLength(30);
+        cb.Properties<ChangeSource>().HaveConversion<string>().HaveMaxLength(30);
+        cb.Properties<EvidenceKind>().HaveConversion<string>().HaveMaxLength(30);
     }
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -48,6 +59,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.DisplayName).HasMaxLength(100).IsRequired();
             e.Property(x => x.PasswordHash).HasMaxLength(500).IsRequired();
             e.HasIndex(x => x.NormalizedEmail).IsUnique();
+            e.Property(x => x.Phone).HasMaxLength(15);
+            // Default 'Admin' so the migration gives every existing login the owner role.
+            e.Property(x => x.Role).HasDefaultValue(StaffRole.Admin);
         });
 
         b.Entity<Brand>(e =>
@@ -126,11 +140,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.CustomerName).HasMaxLength(100).IsRequired();
             e.Property(x => x.CustomerMobile).HasMaxLength(15).IsRequired();
             e.Property(x => x.City).HasMaxLength(100).IsRequired();
+            e.Property(x => x.CustomerEmail).HasMaxLength(200);
             e.Property(x => x.ConsentVersion).HasMaxLength(20).IsRequired();
             e.Property(x => x.StatusTokenHash).HasMaxLength(64).IsRequired();
             e.Property(x => x.InternalNotes).HasMaxLength(4000);
             e.Property(x => x.FinalOfferReason).HasMaxLength(1000);
             e.Property(x => x.FinalOfferAmount).HasPrecision(12, 2);
+            e.Property(x => x.InspectionByName).HasMaxLength(100);
+            e.Property(x => x.IdType).HasMaxLength(60);
+            e.Property(x => x.IdNumber).HasMaxLength(60);
+            e.Property(x => x.IdRecordedByName).HasMaxLength(100);
+            e.Property(x => x.InspectedAmount).HasPrecision(12, 2);
+            e.Property(x => x.InspectionOutcome).HasConversion<string>().HasMaxLength(30);   // nullable enums need this spelled out
+            e.Property(x => x.InspectionAnswersJson).HasColumnType("jsonb");
+            e.Property(x => x.InspectionRulesJson).HasColumnType("jsonb");
             e.HasOne(x => x.DeviceVariant).WithMany().HasForeignKey(x => x.DeviceVariantId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.Reference).IsUnique();
             e.HasIndex(x => x.CustomerMobile);
@@ -184,10 +207,81 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.PreferredSlot).HasMaxLength(20).IsRequired();
             e.Property(x => x.ConfirmedSlot).HasMaxLength(20);
             e.Property(x => x.AdminNote).HasMaxLength(1000);
+            e.Property(x => x.AssignedAgentName).HasMaxLength(100);
+            e.Property(x => x.CollectedByName).HasMaxLength(100);
+            e.HasIndex(x => x.AssignedAgentId);
             e.HasOne(x => x.BuybackRequest).WithOne(x => x.PickupBooking)
                 .HasForeignKey<PickupBooking>(x => x.BuybackRequestId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.BuybackRequestId).IsUnique();
             e.HasIndex(x => new { x.Status, x.PreferredDate });
+        });
+
+        b.Entity<InspectionPhoto>(e =>
+        {
+            e.Property(x => x.StoredFileName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.OriginalFileName).HasMaxLength(260).IsRequired();
+            e.Property(x => x.ContentType).HasMaxLength(100).IsRequired();
+            e.Property(x => x.UploadedByName).HasMaxLength(100).IsRequired();
+            e.HasOne(x => x.BuybackRequest).WithMany(x => x.InspectionPhotos).HasForeignKey(x => x.BuybackRequestId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.BuybackRequestId, x.Kind });
+        });
+
+        b.Entity<InspectionSettings>(e => e.Property(x => x.IdTypes).HasMaxLength(400).IsRequired());
+
+        b.Entity<Invoice>(e =>
+        {
+            e.Property(x => x.Number).HasMaxLength(30).IsRequired();
+            e.Property(x => x.FinancialYear).HasMaxLength(10).IsRequired();
+            e.Property(x => x.DataJson).HasColumnType("jsonb");
+            e.Property(x => x.AccessTokenHash).HasMaxLength(64).IsRequired();
+            e.Property(x => x.EmailedTo).HasMaxLength(200);
+            e.Property(x => x.EmailError).HasMaxLength(300);
+            e.HasOne(x => x.BuybackRequest).WithOne(x => x.Invoice).HasForeignKey<Invoice>(x => x.BuybackRequestId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.BuybackRequestId).IsUnique();                       // one bill per request
+            e.HasIndex(x => x.Number).IsUnique();
+            e.HasIndex(x => new { x.FinancialYear, x.Sequence }).IsUnique();      // numbers never repeat or skip silently
+            e.HasIndex(x => x.AccessTokenHash);
+        });
+
+        b.Entity<RecoveryCode>(e =>
+        {
+            e.Property(x => x.Mobile).HasMaxLength(15).IsRequired();
+            e.Property(x => x.CodeHash).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => new { x.Mobile, x.CreatedAt });
+        });
+
+        b.Entity<RequestAnswer>(e =>
+        {
+            e.Property(x => x.QuestionText).HasMaxLength(300).IsRequired();
+            e.Property(x => x.OptionLabel).HasMaxLength(300).IsRequired();
+            e.Property(x => x.SetByName).HasMaxLength(100).IsRequired();
+            e.HasOne(x => x.BuybackRequest).WithMany(x => x.Answers).HasForeignKey(x => x.BuybackRequestId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.BuybackRequestId, x.ConditionQuestionId, x.ConditionOptionId }).IsUnique();
+        });
+
+        b.Entity<AnswerChangeLog>(e =>
+        {
+            e.Property(x => x.QuestionText).HasMaxLength(300).IsRequired();
+            e.Property(x => x.PreviousAnswer).HasMaxLength(1000).IsRequired();
+            e.Property(x => x.NewAnswer).HasMaxLength(1000).IsRequired();
+            e.Property(x => x.PreviousSetBy).HasConversion<string>().HasMaxLength(30);
+            e.Property(x => x.PreviousSetByName).HasMaxLength(100);
+            e.Property(x => x.ChangedByName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Reason).HasMaxLength(500);
+            e.HasOne(x => x.BuybackRequest).WithMany(x => x.AnswerChanges).HasForeignKey(x => x.BuybackRequestId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.BuybackRequestId);
+        });
+
+        b.Entity<PickupAssignment>(e =>
+        {
+            e.Property(x => x.AgentName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.AssignedByName).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasOne(x => x.PickupBooking).WithMany(x => x.Assignments).HasForeignKey(x => x.PickupBookingId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Agent).WithMany().HasForeignKey(x => x.AgentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.AgentId, x.Status });
+            // A pickup can have only ONE active agent at a time (enforced by the database, not just the code).
+            e.HasIndex(x => x.PickupBookingId).IsUnique().HasFilter("\"Status\" = 'Active'");
         });
 
         b.Entity<PaymentRecord>(e =>

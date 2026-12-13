@@ -8,7 +8,7 @@ import { AdminRequestDetail } from './admin-request-detail';
 import { RequestDetail } from './admin.models';
 
 const detail: RequestDetail = {
-  id: 7, reference: 'MB-2026-7KQ4XD', status: 'New', customerName: 'Asha Verma', customerMobile: '9876543210', city: 'Agra',
+  id: 7, reference: 'MB-2026-7KQ4XD', status: 'New', customerName: 'Asha Verma', customerMobile: '9876543210', customerEmail: null, city: 'Agra',
   createdAt: '2026-06-01T10:00:00Z', consentAcceptedAt: '2026-06-01T10:00:00Z', consentVersion: '2026-06-v1',
   estimatedAmount: 16560, finalOfferAmount: null, finalOfferReason: null, finalOfferAt: null, internalNotes: 'Screen looks clean.',
   quote: {

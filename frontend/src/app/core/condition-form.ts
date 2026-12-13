@@ -1,4 +1,4 @@
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormControl, FormGroup } from '@angular/forms';
 import { Question } from './api.models';
 
 export type ConditionControl = FormControl<number | number[] | null>;
@@ -6,12 +6,13 @@ export type ConditionForm = FormGroup<Record<string, ConditionControl>>;
 
 export const controlName = (q: Question): string => `q${q.id}`;
 
-/** One control per question: a number (single choice) or number[] (multiple choice). */
+/** One control per question. Nothing is compulsory online: skipped answers are checked at the physical inspection.
+ *  (isRequired on the server means "mandatory at inspection".) One control per question: a number (single choice) or number[] (multiple choice). */
 export function buildConditionForm(questions: Question[]): ConditionForm {
   const controls: Record<string, ConditionControl> = {};
   for (const q of questions) {
     controls[controlName(q)] = q.selectionType === 'Single'
-      ? new FormControl<number | number[] | null>(null, q.isRequired ? [Validators.required] : [])
+      ? new FormControl<number | number[] | null>(null)
       : new FormControl<number | number[] | null>([]);
   }
   return new FormGroup(controls);

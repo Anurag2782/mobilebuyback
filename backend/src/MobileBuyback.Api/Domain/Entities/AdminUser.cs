@@ -1,3 +1,5 @@
+using MobileBuyback.Api.Domain.Enums;
+
 namespace MobileBuyback.Api.Domain.Entities;
 
 public class AdminUser : BaseEntity
@@ -8,6 +10,9 @@ public class AdminUser : BaseEntity
     public string DisplayName { get; set; } = "";
     public string PasswordHash { get; set; } = "";
     public bool IsActive { get; set; } = true;
+    /// <summary>Existing rows become Admin (the migration default), so nothing changes for the owner.</summary>
+    public StaffRole Role { get; set; } = StaffRole.Admin;
+    public string? Phone { get; set; }
     /// <summary>Increased on logout and password change. Every login token carries the value it was issued with,
     /// so older tokens stop working immediately.</summary>
     public int TokenVersion { get; set; } = 1;

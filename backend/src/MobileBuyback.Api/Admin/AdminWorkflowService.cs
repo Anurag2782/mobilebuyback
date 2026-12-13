@@ -1,10 +1,12 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MobileBuyback.Api.Common;
 using MobileBuyback.Api.Data;
 using MobileBuyback.Api.Domain.Entities;
 using MobileBuyback.Api.Domain.Enums;
 using MobileBuyback.Api.Dtos;
+using MobileBuyback.Api.Quotes;
 
 namespace MobileBuyback.Api.Admin;
 
@@ -12,7 +14,8 @@ namespace MobileBuyback.Api.Admin;
 /// Final offer, status changes and payment records. Every change also writes a status-history row,
 /// and request + history + payment are saved together in one database transaction.
 /// </summary>
-public class AdminWorkflowService(AppDbContext db, AdminRequestService requests, TimeProvider time)
+public class AdminWorkflowService(AppDbContext db, AdminRequestService requests, TimeProvider time, IOptions<InspectionOptions> inspection,
+    MobileBuyback.Api.Invoicing.InvoiceService invoices)
 {
     private static string Rs(decimal v) => "Rs " + v.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -29,6 +32,8 @@ public class AdminWorkflowService(AppDbContext db, AdminRequestService requests,
         var r = await LoadAsync(id, ct);
         if (!OfferRules.StatusAllows(r.Status))
             throw Refused("status", new[] { $"A final offer cannot be changed while the request is {r.Status}." });
+        if (inspection.Value.RequiredBeforeOffer && r.InspectionCompletedAt is null)
+            throw Refused("inspection", new[] { "Complete the phone inspection (every mandatory question answered) before making a final offer." });
         var problems = OfferRules.Validate(amount, r.EstimatedAmount, reason);
         if (problems.Count > 0) throw ApiException.Validation("offer", problems.ToArray());
 
@@ -67,6 +72,8 @@ public class AdminWorkflowService(AppDbContext db, AdminRequestService requests,
             Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
         });
         await db.SaveChangesAsync(ct);
+        // Completed (paid in full) = the purchase is finished: issue the bill and email it. A failure here never undoes the status change.
+        if (to == RequestStatus.Completed) await invoices.IssueAndSendQuietlyAsync(id, ct);
         return await requests.GetAsync(id, ct);
     }
 

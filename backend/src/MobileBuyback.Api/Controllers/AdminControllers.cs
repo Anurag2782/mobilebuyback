@@ -28,16 +28,16 @@ public class AdminAuthController(AdminAuthService auth) : ControllerBase
         Ok(await auth.LoginAsync(body.Email, body.Password, ct));
 
     [HttpGet("me")]
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(Policy = "AnyStaff")]
     public async Task<ActionResult<AdminProfile>> Me(CancellationToken ct) => Ok(await auth.GetProfileAsync(User.AdminId(), ct));
 
     [HttpPost("change-password")]
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(Policy = "AnyStaff")]
     public async Task<ActionResult<LoginResponse>> ChangePassword([FromBody] ChangePasswordRequest body, CancellationToken ct) =>
         Ok(await auth.ChangePasswordAsync(User.AdminId(), body.CurrentPassword, body.NewPassword, ct));
 
     [HttpPost("logout")]
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(Policy = "AnyStaff")]
     public async Task<IActionResult> Logout(CancellationToken ct)
     {
         await auth.LogoutAsync(User.AdminId(), ct);

@@ -47,15 +47,23 @@ public class EndpointProtectionTests
         "GET api/brands", "GET api/devices", "GET api/devices/{id:int}/variants", "GET api/condition-questions",
         "POST api/quotes/calculate", "POST api/buyback-requests", "GET api/buyback-requests/{reference}/status",
         "GET api/pincodes/{pincode}/check", "GET api/pickup/options", "POST api/buyback-requests/track",
+        "POST api/buyback-requests/recover/start", "POST api/buyback-requests/recover/verify", "POST api/buyback-requests/invoice", "GET api/invoices/{token}",
         "POST api/admin/auth/login",
     };
 
-    private static bool RequiresAdmin(Endpoint e)
-    {
-        var attrs = e.Controller.GetCustomAttributes<AuthorizeAttribute>().Concat(e.Method.GetCustomAttributes<AuthorizeAttribute>());
-        var anonymous = e.Method.GetCustomAttributes<AllowAnonymousAttribute>().Any() || e.Controller.GetCustomAttributes<AllowAnonymousAttribute>().Any();
-        return !anonymous && attrs.Any(a => a.Policy == "AdminOnly");
-    }
+    // Pickup agents have their own routes (api/agent/...). They must never reach an api/admin route, except these three
+    // account endpoints that every logged-in staff member needs.
+    private static readonly HashSet<string> AnyStaffEndpoints = new() { "GET api/admin/auth/me", "POST api/admin/auth/change-password", "POST api/admin/auth/logout" };
+
+    private static bool Has(Endpoint e, string policy)
+     {
+         var attrs = e.Controller.GetCustomAttributes<AuthorizeAttribute>().Concat(e.Method.GetCustomAttributes<AuthorizeAttribute>());
+         var anonymous = e.Method.GetCustomAttributes<AllowAnonymousAttribute>().Any() || e.Controller.GetCustomAttributes<AllowAnonymousAttribute>().Any();
+        return !anonymous && attrs.Any(a => a.Policy == policy);
+     }
+ 
+    private static bool RequiresAdmin(Endpoint e) => AnyStaffEndpoints.Contains(e.Key) ? Has(e, "AnyStaff") : Has(e, "AdminOnly");
+    private static bool IsAgentRoute(Endpoint e) => e.Route.StartsWith("api/agent", StringComparison.OrdinalIgnoreCase);
 
     [Fact]
     public void The_api_has_endpoints_to_check()
@@ -71,11 +79,27 @@ public class EndpointProtectionTests
     }
 
     [Fact]
-    public void Only_the_listed_public_endpoints_are_reachable_without_login()
+    public void Every_agent_endpoint_requires_the_AgentOnly_policy()
     {
-        var unexpected = All().Where(e => !e.IsAdminRoute && !PublicEndpoints.Contains(e.Key)).Select(e => e.Key).ToList();
-        Assert.True(unexpected.Count == 0, "Endpoints outside /api/admin that are not on the public list: " + string.Join(", ", unexpected));
+        var agent = All().Where(IsAgentRoute).ToList();
+        Assert.NotEmpty(agent);
+        var offenders = agent.Where(e => !Has(e, "AgentOnly")).Select(e => e.Key).ToList();
+        Assert.True(offenders.Count == 0, "Agent endpoints without the AgentOnly policy: " + string.Join(", ", offenders));
     }
+
+    [Fact]
+    public void Only_the_three_account_endpoints_are_open_to_agents_on_admin_routes()
+    {
+        var shared = All().Where(e => e.IsAdminRoute && Has(e, "AnyStaff")).Select(e => e.Key).OrderBy(k => k).ToList();
+        Assert.Equal(AnyStaffEndpoints.OrderBy(k => k).ToList(), shared);
+    }
+
+    [Fact]
+     public void Only_the_listed_public_endpoints_are_reachable_without_login()
+     {
+        var unexpected = All().Where(e => !e.IsAdminRoute && !IsAgentRoute(e) && !PublicEndpoints.Contains(e.Key)).Select(e => e.Key).ToList();
+         Assert.True(unexpected.Count == 0, "Endpoints outside /api/admin that are not on the public list: " + string.Join(", ", unexpected));
+     }
 
     [Fact]
     public void Every_listed_public_endpoint_really_exists()

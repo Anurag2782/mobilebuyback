@@ -1,4 +1,31 @@
 {
+  "AgentComplete": {
+    "note": "string?"
+  },
+  "AgentPickup": {
+    "customerMobile": "string",
+    "customerName": "string",
+    "device": "string",
+    "pickup": "object:PickupInfo",
+    "reference": "string",
+    "requestId": "number"
+  },
+  "AnswerChange": {
+    "at": "string",
+    "changedBy": "enum",
+    "changedByName": "string",
+    "id": "number",
+    "newAnswer": "string",
+    "previousAnswer": "string",
+    "previousSetBy": "enum?",
+    "previousSetByName": "string?",
+    "question": "string",
+    "reason": "string?"
+  },
+  "AnswerInput": {
+    "optionIds": "array:number",
+    "questionId": "number"
+  },
   "AppliedRule": {
     "amount": "number",
     "applied": "boolean",
@@ -8,6 +35,10 @@
     "ruleName": "string",
     "ruleValue": "number",
     "valueKind": "enum"
+  },
+  "AssignPickup": {
+    "agentId": "number",
+    "note": "string?"
   },
   "Brand": {
     "id": "number",
@@ -21,6 +52,21 @@
     "name": "string",
     "slug": "string",
     "sortOrder": "number"
+  },
+  "BrandVisibility": {
+    "brand": "string",
+    "brandId": "number",
+    "hidden": "number",
+    "hiddenWithoutPrice": "number",
+    "models": "number",
+    "variants": "number",
+    "visible": "number"
+  },
+  "CreateAgent": {
+    "displayName": "string",
+    "email": "string",
+    "password": "string",
+    "phone": "string?"
   },
   "DashboardCounts": {
     "accepted": "number",
@@ -56,6 +102,15 @@
     "releaseYear": "number?",
     "slug": "string",
     "variantCount": "number"
+  },
+  "EvidencePhoto": {
+    "at": "string",
+    "fileName": "string",
+    "id": "number",
+    "kind": "enum",
+    "sizeBytes": "number",
+    "uploadedBy": "enum",
+    "uploadedByName": "string"
   },
   "HistoryEntry": {
     "at": "string",
@@ -96,10 +151,115 @@
     "unchanged": "number",
     "updated": "number"
   },
+  "Inspection": {
+    "canEdit": "boolean",
+    "changes": "array:object:AnswerChange",
+    "completedAt": "string?",
+    "completedByName": "string?",
+    "evidence": "object:InspectionEvidence",
+    "missingRequired": "array:string",
+    "preview": "object:InspectionPreview?",
+    "questions": "array:object:InspectionQuestion",
+    "reference": "string",
+    "requestId": "number",
+    "requestStatus": "enum"
+  },
+  "InspectionEvidence": {
+    "idNumber": "string?",
+    "idPhotos": "array:object:EvidencePhoto",
+    "idRecordedAt": "string?",
+    "idRecordedByName": "string?",
+    "idType": "string?",
+    "phonePhotos": "array:object:EvidencePhoto",
+    "requirements": "object:InspectionRequirements"
+  },
+  "InspectionOption": {
+    "id": "number",
+    "label": "string"
+  },
+  "InspectionPreview": {
+    "baseValue": "number",
+    "estimate": "number?",
+    "originalEstimate": "number",
+    "outcome": "enum",
+    "totalBonuses": "number",
+    "totalDeductions": "number",
+    "warnings": "array:string"
+  },
+  "InspectionQuestion": {
+    "customerOptionIds": "array:number",
+    "helpText": "string?",
+    "id": "number",
+    "isRequired": "boolean",
+    "options": "array:object:InspectionOption",
+    "selectedOptionIds": "array:number",
+    "selectionType": "enum",
+    "setBy": "enum?",
+    "setByName": "string?",
+    "text": "string"
+  },
+  "InspectionRequirements": {
+    "idNumberRequired": "boolean",
+    "idPhotoRequired": "boolean",
+    "idTypeRequired": "boolean",
+    "idTypes": "array:string",
+    "maxIdPhotos": "number",
+    "maxPhonePhotos": "number",
+    "minPhonePhotos": "number",
+    "phonePhotosRequired": "boolean"
+  },
+  "InvoiceAdmin": {
+    "amount": "number?",
+    "customerEmail": "string?",
+    "emailError": "string?",
+    "emailedAt": "string?",
+    "emailedTo": "string?",
+    "invoice": "object:InvoiceView?",
+    "issued": "boolean",
+    "issuedAt": "string?",
+    "number": "string?"
+  },
+  "InvoiceLine": {
+    "label": "string",
+    "value": "string"
+  },
+  "InvoiceLookup": {
+    "mobile": "string",
+    "reference": "string"
+  },
+  "InvoicePayment": {
+    "amount": "number",
+    "method": "string",
+    "paidAt": "string",
+    "reference": "string?"
+  },
+  "InvoiceView": {
+    "amount": "number",
+    "city": "string",
+    "collectedAt": "string?",
+    "collectedBy": "string?",
+    "condition": "array:object:InvoiceLine",
+    "customerEmail": "string?",
+    "customerMobile": "string",
+    "customerName": "string",
+    "declaration": "string",
+    "device": "string",
+    "documentTitle": "string",
+    "idProof": "string?",
+    "issuedAt": "string",
+    "number": "string",
+    "payments": "array:object:InvoicePayment",
+    "reference": "string",
+    "shopAddress": "string",
+    "shopGstin": "string?",
+    "shopName": "string",
+    "shopPhone": "string"
+  },
   "LoginResponse": {
     "displayName": "string",
     "email": "string",
     "expiresAtUtc": "string",
+    "role": "enum",
     "token": "string"
   },
   "OptionAdmin": {
@@ -140,6 +300,16 @@
     "originalFileName": "string",
     "sizeBytes": "number"
   },
+  "PickupAssignment": {
+    "agentId": "number",
+    "agentName": "string",
+    "assignedAt": "string",
+    "assignedByName": "string",
+    "endedAt": "string?",
+    "id": "number",
+    "note": "string?",
+    "status": "enum"
+  },
   "PickupDay": {
     "date": "string",
     "label": "string",
@@ -148,6 +318,10 @@
   "PickupInfo": {
     "addressLine": "string",
     "adminNote": "string?",
+    "assignedAgentId": "number?",
+    "assignedAgentName": "string?",
+    "collectedAt": "string?",
+    "collectedByName": "string?",
     "confirmedAt": "string?",
     "confirmedDate": "string?",
     "confirmedSlotId": "string?",
@@ -317,12 +491,34 @@
     "label": "string",
     "question": "string"
   },
+  "RecoverStart": {
+    "mobile": "string"
+  },
+  "RecoverStartResult": {
+    "message": "string"
+  },
+  "RecoverVerify": {
+    "code": "string",
+    "mobile": "string"
+  },
+  "RecoverVerifyResult": {
+    "mobile": "string",
+    "requests": "array:object:RecoveredRequest"
+  },
+  "RecoveredRequest": {
+    "createdAt": "string",
+    "device": "string",
+    "hasBill": "boolean",
+    "reference": "string",
+    "status": "enum"
+  },
   "RequestDetail": {
     "allowedStatuses": "array:enum",
     "city": "string",
     "consentAcceptedAt": "string",
     "consentVersion": "string",
     "createdAt": "string",
+    "customerEmail": "string?",
     "customerMobile": "string",
     "customerName": "string",
     "estimatedAmount": "number",
@@ -355,6 +551,9 @@
     "reference": "string",
     "status": "enum"
   },
+  "ResetAgentPassword": {
+    "password": "string"
+  },
   "SaveBrand": {
     "isActive": "boolean",
     "name": "string",
@@ -366,6 +565,24 @@
     "isActive": "boolean",
     "name": "string",
     "releaseYear": "number?"
+  },
+  "SaveIdentity": {
+    "idNumber": "string?",
+    "idType": "string?"
+  },
+  "SaveInspection": {
+    "answers": "array:object:AnswerInput",
+    "reason": "string?"
+  },
+  "SaveInspectionSettings": {
+    "idNumberRequired": "boolean",
+    "idPhotoRequired": "boolean",
+    "idTypeRequired": "boolean",
+    "idTypes": "array:string",
+    "maxIdPhotos": "number",
+    "maxPhonePhotos": "number",
+    "minPhonePhotos": "number",
+    "phonePhotosRequired": "boolean"
   },
   "SaveOption": {
     "description": "string?",
@@ -425,6 +642,12 @@
     "ramGb": "number",
     "storageGb": "number"
   },
+  "SendInvoice": {
+    "email": "string?"
+  },
+  "SetVisibility": {
+    "visible": "boolean"
+  },
   "SnapshotAnswer": {
     "optionCode": "string",
     "optionLabel": "string",
@@ -447,6 +670,26 @@
     "totalDeductions": "number",
     "warnings": "array:string"
   },
+  "Staff": {
+    "displayName": "string",
+    "email": "string",
+    "id": "number",
+    "isActive": "boolean",
+    "lastLoginAt": "string?",
+    "openPickups": "number",
+    "phone": "string?",
+    "role": "enum"
+  },
+  "StarterPreview": {
+    "alreadyInCatalogue": "number",
+    "fileErrors": "array:string",
+    "rows": "array:object:ImportRow",
+    "summary": "object:ImportSummary",
+    "totalInStarterList": "number"
+  },
+  "StarterRequest": {
+    "priceFactor": "number"
+  },
   "Submission": {
     "device": "string",
     "disclaimer": "string",
@@ -465,6 +708,7 @@
     "city": "string",
     "consentAccepted": "boolean",
     "customerName": "string",
+    "email": "string",
     "expectedEstimate": "number?",
     "mobile": "string",
     "optionIds": "array:number",
@@ -493,6 +737,11 @@
     "key": "string",
     "state": "string",
     "title": "string"
+  },
+  "UpdateAgent": {
+    "displayName": "string",
+    "isActive": "boolean",
+    "phone": "string?"
   },
   "UpdatePickup": {
     "confirmedDate": "string?",

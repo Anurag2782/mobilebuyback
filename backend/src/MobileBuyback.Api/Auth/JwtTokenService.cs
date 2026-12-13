@@ -25,7 +25,7 @@ public class JwtTokenService(IOptions<JwtOptions> options)
                 [JwtRegisteredClaimNames.Sub] = admin.Id.ToString(),
                 [JwtRegisteredClaimNames.Email] = admin.Email,
                 ["name"] = admin.DisplayName,
-                ["role"] = "Admin",
+                ["role"] = admin.Role.ToString(),
                 ["tv"] = admin.TokenVersion
             }
         };

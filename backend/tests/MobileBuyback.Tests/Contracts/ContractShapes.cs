@@ -42,6 +42,27 @@ public static class ContractShapes
         [typeof(PincodeAdminDto)] = "PincodeAdmin", [typeof(SavePincodeRequest)] = "SavePincode", [typeof(PincodeImportResult)] = "PincodeImportResult",
         [typeof(ImportRowDto)] = "ImportRow", [typeof(ImportPreviewResponse)] = "ImportPreview", [typeof(ImportApplyResponse)] = "ImportApply",
         [typeof(MobileBuyback.Api.Import.ImportSummary)] = "ImportSummary",
+        // starter catalogue and publishing
+        [typeof(StarterRequest)] = "StarterRequest", [typeof(StarterPreviewResponse)] = "StarterPreview",
+        [typeof(BrandVisibilityDto)] = "BrandVisibility", [typeof(SetVisibilityRequest)] = "SetVisibility",
+        // bill and forgotten reference number
+        [typeof(InvoiceViewDto)] = "InvoiceView", [typeof(InvoiceLineDto)] = "InvoiceLine", [typeof(InvoicePaymentDto)] = "InvoicePayment",
+        [typeof(InvoiceAdminDto)] = "InvoiceAdmin", [typeof(SendInvoiceRequest)] = "SendInvoice", [typeof(InvoiceLookupRequest)] = "InvoiceLookup",
+        [typeof(RecoverStartRequest)] = "RecoverStart", [typeof(RecoverVerifyRequest)] = "RecoverVerify",
+        [typeof(RecoverStartResponse)] = "RecoverStartResult", [typeof(RecoverVerifyResponse)] = "RecoverVerifyResult", [typeof(RecoveredRequestDto)] = "RecoveredRequest",
+        // inspection
+        [typeof(InspectionDto)] = "Inspection", [typeof(InspectionQuestionDto)] = "InspectionQuestion", [typeof(InspectionOptionDto)] = "InspectionOption",
+        [typeof(InspectionPreviewDto)] = "InspectionPreview", [typeof(AnswerChangeDto)] = "AnswerChange",
+        [typeof(AnswerInput)] = "AnswerInput", [typeof(SaveInspectionRequest)] = "SaveInspection",
+        // pickup agents
+        [typeof(StaffDto)] = "Staff", [typeof(CreateAgentRequest)] = "CreateAgent", [typeof(UpdateAgentRequest)] = "UpdateAgent",
+        [typeof(ResetAgentPasswordRequest)] = "ResetAgentPassword", [typeof(AssignPickupRequest)] = "AssignPickup",
+        [typeof(PickupAssignmentDto)] = "PickupAssignment", [typeof(AgentPickupDto)] = "AgentPickup", [typeof(AgentCompleteRequest)] = "AgentComplete",
+
+        // inspection evidence
+        [typeof(InspectionRequirementsDto)] = "InspectionRequirements", [typeof(EvidencePhotoDto)] = "EvidencePhoto", [typeof(InspectionEvidenceDto)] = "InspectionEvidence",
+        [typeof(SaveIdentityRequest)] = "SaveIdentity", [typeof(SaveInspectionSettingsRequest)] = "SaveInspectionSettings",
+
     };
 
     public static SortedDictionary<string, SortedDictionary<string, string>> Build()

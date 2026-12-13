@@ -40,7 +40,15 @@ builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<UploadOptions>(config.GetSection(UploadOptions.SectionName));
 builder.Services.Configure<ShopOptions>(config.GetSection(ShopOptions.SectionName));
+builder.Services.Configure<MobileBuyback.Api.Quotes.InspectionOptions>(config.GetSection(MobileBuyback.Api.Quotes.InspectionOptions.SectionName));
+builder.Services.Configure<MobileBuyback.Api.Notifications.EmailOptions>(config.GetSection(MobileBuyback.Api.Notifications.EmailOptions.SectionName));
+builder.Services.AddSingleton<MobileBuyback.Api.Notifications.IEmailSender, MobileBuyback.Api.Notifications.SmtpEmailSender>();
+builder.Services.AddSingleton<MobileBuyback.Api.Notifications.EmailQueue>();
+builder.Services.AddHostedService<MobileBuyback.Api.Notifications.EmailWorker>();
+builder.Services.AddScoped<MobileBuyback.Api.Notifications.RecoveryService>();
+builder.Services.AddScoped<MobileBuyback.Api.Invoicing.InvoiceService>();
 builder.Services.AddScoped<QuoteService>();
+builder.Services.AddScoped<MobileBuyback.Api.Quotes.InspectionService>();
 builder.Services.AddScoped<AdminAuthService>();
 builder.Services.AddScoped<AdminRequestService>();
 builder.Services.AddScoped<AdminWorkflowService>();
@@ -48,6 +56,8 @@ builder.Services.AddScoped<AdminCatalogueService>();
 builder.Services.AddScoped<AdminPricingService>();
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.PincodeService>();
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.PickupService>();
+builder.Services.AddScoped<MobileBuyback.Api.Logistics.PickupAssignmentService>();
+builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<MobileBuyback.Api.Import.AdminImportService>();
 builder.Services.AddScoped<BuybackSubmissionService>();
 builder.Services.AddScoped<TrackingService>();
@@ -90,8 +100,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             }
         };
     });
-builder.Services.AddAuthorization(o => o.AddPolicy("AdminOnly", p => p.RequireRole("Admin")));
-
+builder.Services.AddAuthorization(o =>
+{
+    o.AddPolicy("AdminOnly", p => p.RequireRole("Admin"));            // the shop owner: everything
+    o.AddPolicy("AgentOnly", p => p.RequireRole("PickupAgent"));      // pickup agents: only /api/agent/*
+    o.AddPolicy("AnyStaff", p => p.RequireRole("Admin", "PickupAgent"));   // /me, change password, logout
+});
 // ---------- CORS (only needed in development; in production Nginx serves site and API on one domain) ----------
 var origins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
@@ -110,6 +124,7 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("public-submit", ctx => PerIp(ctx, 5, TimeSpan.FromMinutes(10)));
     o.AddPolicy("public-pincode", ctx => PerIp(ctx, 60, TimeSpan.FromMinutes(1)));
     o.AddPolicy("public-status", ctx => PerIp(ctx, 20, TimeSpan.FromMinutes(1)));
+    o.AddPolicy("public-recover", ctx => PerIp(ctx, 10, TimeSpan.FromMinutes(10)));
     o.AddPolicy("admin-login", ctx => PerIp(ctx, 5, TimeSpan.FromMinutes(1)));
 });
 
@@ -135,7 +150,7 @@ app.Use(async (ctx, next) =>
     h["Referrer-Policy"] = "no-referrer";
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
     h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
-    if (ctx.Request.Path.StartsWithSegments("/api/admin")) h["Cache-Control"] = "no-store";   // never cache admin data
+    if (ctx.Request.Path.StartsWithSegments("/api/admin") || ctx.Request.Path.StartsWithSegments("/api/agent")) h["Cache-Control"] = "no-store";   // never cache admin data
     await next();
 });
 app.UseExceptionHandler();

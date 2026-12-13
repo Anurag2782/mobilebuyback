@@ -39,7 +39,7 @@ internal static class UploadHelper
 
 [ApiController]
 [Authorize(Policy = "AdminOnly")]
-public class AdminLogisticsController(PincodeService pincodes, PickupService pickups) : ControllerBase
+public class AdminLogisticsController(PincodeService pincodes, PickupService pickups, PickupAssignmentService assignments) : ControllerBase
 {
     // ----- pincodes -----
     [HttpGet("api/admin/pincodes")]
@@ -63,7 +63,7 @@ public class AdminLogisticsController(PincodeService pincodes, PickupService pic
     [HttpPost("api/admin/pincodes/import")]
     [RequestSizeLimit(3_000_000)]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<PincodeImportResult>> ImportPincodes(IFormFile? file, CancellationToken ct)
+    public async Task<ActionResult<PincodeImportResult>> ImportPincodes([FromForm] IFormFile? file, CancellationToken ct)
     {
         await using var stream = await UploadHelper.OpenCheckedAsync(file, ct);
         return Ok(await pincodes.AddFromFileAsync(stream, file!.FileName, ct));
@@ -76,6 +76,13 @@ public class AdminLogisticsController(PincodeService pincodes, PickupService pic
 
     [HttpPut("api/admin/pickups/{id:int}")]
     public async Task<ActionResult<PickupInfoDto>> UpdatePickup(int id, [FromBody] UpdatePickupRequest body, CancellationToken ct) => Ok(await pickups.UpdateAsync(id, User.AdminId(), body, ct));
+
+    /// <summary>Give a pickup to an agent (or move it to another agent). Earlier assignments stay in the history.</summary>
+    [HttpPut("api/admin/pickups/{id:int}/assign")]
+    public async Task<ActionResult<PickupInfoDto>> AssignPickup(int id, [FromBody] AssignPickupRequest body, CancellationToken ct) => Ok(await assignments.AssignAsync(id, User.AdminId(), body, ct));
+
+    [HttpGet("api/admin/pickups/{id:int}/assignments")]
+    public async Task<ActionResult<IReadOnlyList<PickupAssignmentDto>>> PickupAssignments(int id, CancellationToken ct) => Ok(await assignments.HistoryAsync(id, ct));
 
     [HttpGet("api/admin/pickup-settings")]
     public async Task<ActionResult<PickupSettingsDto>> PickupSettings(CancellationToken ct) => Ok(await pickups.GetSettingsAsync(ct));
@@ -99,7 +106,7 @@ public class AdminImportController(AdminImportService import) : ControllerBase
     [HttpPost("api/admin/import/preview")]
     [RequestSizeLimit(3_000_000)]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<ImportPreviewResponse>> Preview(IFormFile? file, CancellationToken ct)
+    public async Task<ActionResult<ImportPreviewResponse>> Preview([FromForm] IFormFile? file, CancellationToken ct)
     {
         await using var stream = await UploadHelper.OpenCheckedAsync(file, ct);
         return Ok(await import.PreviewAsync(stream, file!.FileName, ct));
@@ -109,9 +116,23 @@ public class AdminImportController(AdminImportService import) : ControllerBase
     [HttpPost("api/admin/import/apply")]
     [RequestSizeLimit(3_000_000)]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<ImportApplyResponse>> Apply(IFormFile? file, CancellationToken ct)
+    public async Task<ActionResult<ImportApplyResponse>> Apply([FromForm] IFormFile? file, CancellationToken ct)
     {
         await using var stream = await UploadHelper.OpenCheckedAsync(file, ct);
         return Ok(await import.ApplyAsync(stream, file!.FileName, User.AdminId(), ct));
     }
+
+    // ----- starter catalogue (one-time head start) and publishing by brand -----
+    /// <summary>Shows which phones the built-in starter list would add, with estimated prices, all hidden. Changes nothing.</summary>
+    [HttpPost("api/admin/import/starter/preview")]
+    public async Task<ActionResult<StarterPreviewResponse>> StarterPreview([FromBody] StarterRequest body, CancellationToken ct) => Ok(await import.StarterPreviewAsync(body.PriceFactor, ct));
+
+    [HttpPost("api/admin/import/starter/apply")]
+    public async Task<ActionResult<ImportApplyResponse>> StarterApply([FromBody] StarterRequest body, CancellationToken ct) => Ok(await import.StarterApplyAsync(body.PriceFactor, User.AdminId(), ct));
+
+    [HttpGet("api/admin/import/visibility")]
+    public async Task<ActionResult<IReadOnlyList<BrandVisibilityDto>>> Visibility(CancellationToken ct) => Ok(await import.VisibilityAsync(ct));
+
+    [HttpPut("api/admin/import/visibility/{brandId:int}")]
+    public async Task<ActionResult<IReadOnlyList<BrandVisibilityDto>>> SetVisibility(int brandId, [FromBody] SetVisibilityRequest body, CancellationToken ct) => Ok(await import.SetBrandVisibilityAsync(brandId, body.Visible, ct));
 }

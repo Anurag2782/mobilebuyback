@@ -7,11 +7,10 @@ import { ConditionControl, ConditionForm, buildConditionForm, controlName, selec
 import { SellFlow } from '../core/sell-flow';
 import { StateView } from '../shared/state-view';
 import { Stepper } from '../shared/stepper';
-import { Icon } from '../shared/icon';
 
 @Component({
   selector: 'app-condition-form-page',
-  imports: [ReactiveFormsModule, RouterLink, Stepper, StateView, Icon],
+  imports: [ReactiveFormsModule, RouterLink, Stepper, StateView],
   template: `
     <div class="container page">
       <app-stepper [current]="2" />
@@ -19,20 +18,18 @@ import { Icon } from '../shared/icon';
         <a [routerLink]="['/sell/model', d.id]" class="back">← Change version</a>
       }
       <h1>Tell us about your phone</h1>
-      <div class="pagehead"><span class="pill"><app-icon name="phone" [size]="16" /> {{ flow.device()?.name }} · {{ flow.variant()?.label }}</span></div>
-      <p class="muted">Answer honestly: the shop will check the phone in person.</p>
+      <p class="muted">{{ flow.device()?.name }} {{ flow.variant()?.label }}. Answer honestly: the shop will check the phone in person.</p>
+      <div class="banner banner--info">Every question is optional. If you skip some, your estimate starts from the base price and the shop will check those points when it inspects your phone.</div>
 
       @switch (status()) {
         @case ('loading') { <app-state-view kind="loading" message="Loading questions…" /> }
         @case ('error') { <app-state-view kind="error" [message]="error()" (retry)="load()" /> }
         @default {
           @if (form(); as f) {
-            <div class="progresstext"><span>{{ answered() }} of {{ requiredTotal() }} required questions answered</span><span>{{ pct() }}%</span></div>
-            <div class="progress" role="progressbar" [attr.aria-valuenow]="pct()" aria-valuemin="0" aria-valuemax="100"><div class="progress__bar" [style.width.%]="pct()"></div></div>
-            <form class="qform" [formGroup]="f" (ngSubmit)="submit()" novalidate>
+            <form [formGroup]="f" (ngSubmit)="submit()" novalidate>
               @for (q of questions(); track q.id) {
-                <fieldset class="question" [class.question--invalid]="submitted() && ctrl(q).invalid">
-                  <legend>{{ q.text }} @if (!q.isRequired) { <span class="muted">(optional)</span> }</legend>
+                <fieldset class="question" >
+                  <legend>{{ q.text }} <span class="muted">(optional)</span></legend>
                   @if (q.helpText) { <p class="muted small">{{ q.helpText }}</p> }
                   <div class="options">
                     @for (o of q.options; track o.id) {
@@ -46,11 +43,7 @@ import { Icon } from '../shared/icon';
                       </label>
                     }
                   </div>
-                  @if (submitted() && ctrl(q).invalid) { <p class="field__error" role="alert">Please choose an answer.</p> }
                 </fieldset>
-              }
-              @if (submitted() && f.invalid) {
-                <p class="field__error" role="alert">Some questions still need an answer.</p>
               }
               <button type="submit" class="btn btn--primary btn--lg btn--block">Get my estimate</button>
             </form>
@@ -97,12 +90,6 @@ export class ConditionFormPage implements OnInit {
     this.status.set('ready');
   }
 
-  protected requiredTotal(): number { return this.questions().filter(q => q.isRequired).length; }
-  protected answered(): number {
-    return this.questions().filter(q => q.isRequired && (() => { const v = this.ctrl(q).value; return Array.isArray(v) ? v.length > 0 : v !== null; })()).length;
-  }
-  protected pct(): number { const t = this.requiredTotal(); return t === 0 ? 100 : Math.round((this.answered() / t) * 100); }
-
   protected name(q: Question): string { return controlName(q); }
   protected ctrl(q: Question): ConditionControl { return this.form()!.controls[controlName(q)]; }
 
@@ -119,7 +106,7 @@ export class ConditionFormPage implements OnInit {
   protected submit(): void {
     this.submitted.set(true);
     const f = this.form();
-    if (!f || f.invalid) { f?.markAllAsTouched(); setTimeout(() => document.querySelector('.question--invalid')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 0); return; }
+    if (!f || f.invalid) { f?.markAllAsTouched(); return; }
     this.flow.optionIds.set(selectedOptionIds(this.questions(), f));
     this.flow.quote.set(null);
     this.router.navigate(['/sell/estimate']);

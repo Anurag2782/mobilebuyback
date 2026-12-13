@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { MAX_PHOTO_BYTES, indianMobile, normalizeMobile, notBlank, validatePhotos } from './validators';
+import { MAX_PHOTO_BYTES, emailAddress, indianMobile, normalizeMobile, notBlank, validatePhotos } from './validators';
 
 const file = (name: string, type: string, size = 1000) => new File([new Uint8Array(size)], name, { type });
 
@@ -13,6 +13,16 @@ describe('indianMobile validator', () => {
   });
   it('leaves empty to the required validator', () => expect(check('')).toBeNull());
   it('normalises to 10 digits', () => expect(normalizeMobile('+91 98765-43210')).toBe('9876543210'));
+});
+
+describe('emailAddress validator', () => {
+  const check = (v: string) => emailAddress(new FormControl(v));
+  it('accepts normal addresses', () => { for (const v of ['asha@example.com', ' Asha.V+shop@Gmail.com ', 'a.b@mail.co.in']) expect(check(v)).toBeNull(); });
+  it('rejects bad addresses', () => {
+    for (const v of ['asha', 'asha@', '@example.com', 'asha@example', 'a b@example.com', 'a@example.com, b@example.com', 'Asha <a@example.com>', 'asha@example.'])
+      expect(check(v)).toEqual({ email: true });
+  });
+  it('leaves empty to the required validator', () => expect(check('')).toBeNull());
 });
 
 describe('validatePhotos', () => {

@@ -6,8 +6,7 @@ import { friendlyError } from '../core/api.service';
 import { StateView } from '../shared/state-view';
 import { AdminManagementApi } from './admin-management-api';
 import { Paged } from './admin.models';
-import { PickupListItem, PickupSettings } from './management.models';
-import { formatHour, formatTime } from '../core/time-format';
+import { PickupListItem } from './management.models';
 
 const STATUSES: PickupStatus[] = ['Requested', 'Confirmed', 'Completed', 'Cancelled'];
 
@@ -31,17 +30,18 @@ const STATUSES: PickupStatus[] = ['Requested', 'Confirmed', 'Completed', 'Cancel
         @if (result(); as r) {
           @if (r.items.length === 0) { <app-state-view kind="empty" message="No pickup requests match." /> }
           @else {
-            <div class="table-wrap"><table class="list">
-              <thead><tr><th>Customer</th><th>Phone</th><th>Address</th><th>Customer wanted</th><th>Confirmed</th><th>Status</th><th></th></tr></thead>
+            <div class="table-wrap"><table class="list stack">
+              <thead><tr><th>Customer</th><th>Phone</th><th>Address</th><th>Customer wanted</th><th>Confirmed</th><th>Agent</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 @for (x of r.items; track x.pickup.id) {
                   <tr>
-                    <td>{{ x.customerName }}<small>{{ x.customerMobile }}</small></td>
-                    <td>{{ x.device }}<small>{{ x.reference }}</small></td>
-                    <td>{{ x.pickup.addressLine }}<small>{{ x.pickup.pincode }}@if (x.pickup.landmark) { · {{ x.pickup.landmark }} }</small></td>
-                    <td>{{ x.pickup.preferredDate }}<small>{{ x.pickup.preferredSlotLabel }}</small></td>
-                    <td>@if (x.pickup.confirmedDate) { {{ x.pickup.confirmedDate }}<small>{{ x.pickup.confirmedSlotLabel }}</small> } @else { – }</td>
-                    <td><span [class]="'badge ' + cls(x.pickup.status)">{{ x.pickup.status }}</span></td>
+                    <td data-label="Customer">{{ x.customerName }}<small>{{ x.customerMobile }}</small></td>
+                    <td data-label="Phone">{{ x.device }}<small>{{ x.reference }}</small></td>
+                    <td data-label="Address">{{ x.pickup.addressLine }}<small>{{ x.pickup.pincode }}@if (x.pickup.landmark) { · {{ x.pickup.landmark }} }</small></td>
+                    <td data-label="Customer wanted">{{ x.pickup.preferredDate }}<small>{{ x.pickup.preferredSlotLabel }}</small></td>
+                    <td data-label="Confirmed">@if (x.pickup.confirmedDate) { {{ x.pickup.confirmedDate }}<small>{{ x.pickup.confirmedSlotLabel }}</small> } @else { – }</td>
+                    <td data-label="Agent">@if (x.pickup.collectedByName) { {{ x.pickup.collectedByName }}<small>collected</small> } @else if (x.pickup.assignedAgentName) { {{ x.pickup.assignedAgentName }} } @else { <span class="muted">–</span> }</td>
+                    <td data-label="Status"><span [class]="'badge ' + cls(x.pickup.status)">{{ x.pickup.status }}</span></td>
                     <td><a class="btn btn--secondary btn--sm" [routerLink]="['/admin/requests', x.requestId]">Manage</a></td>
                   </tr>
                 }
@@ -62,30 +62,11 @@ const STATUSES: PickupStatus[] = ['Requested', 'Confirmed', 'Completed', 'Cancel
       <label class="inline-check"><input type="checkbox" formControlName="sameDayEnabled" /> Offer same-day pickup</label>
       <label class="inline-check"><input type="checkbox" formControlName="nextDayEnabled" /> Offer next-day pickup</label>
       <div class="form-grid">
-        <label class="field"><span class="field__label">Offer same-day pickup only before</span>
-          <select class="input" formControlName="sameDayCutoffHour">@for (h of hours; track h.v) { <option [ngValue]="h.v">{{ h.label }}</option> }</select>
-          <span class="muted small">After this time customers can only choose next-day pickup (India time).</span></label>
-        <label class="field"><span class="field__label">Minimum notice for a same-day slot</span>
-          <select class="input" formControlName="minHoursBeforeSlot">@for (n of notices; track n) { <option [ngValue]="n">{{ n === 0 ? 'No notice needed' : n + (n === 1 ? ' hour' : ' hours') }}</option> }</select>
-          <span class="muted small">A slot must start at least this long from now.</span></label>
+        <label class="field"><span class="field__label">Same-day only before (hour, 0-23, India time)</span><input class="input" type="number" min="0" max="23" formControlName="sameDayCutoffHour" /></label>
+        <label class="field"><span class="field__label">Minimum notice for a same-day slot (hours)</span><input class="input" type="number" min="0" max="12" formControlName="minHoursBeforeSlot" /></label>
       </div>
-      <h3>Pickup time slots</h3>
-      <p class="muted small">Customers choose one of these windows. Set the start and end time, or tap a quick option.</p>
-      @for (r of slotRows(); track $index; let i = $index) {
-        <div class="slotrow">
-          <input class="input" type="time" step="900" [value]="r.start" (input)="setSlot(i, 'start', $any($event.target).value)" aria-label="Start time" />
-          <span class="muted">to</span>
-          <input class="input" type="time" step="900" [value]="r.end" (input)="setSlot(i, 'end', $any($event.target).value)" aria-label="End time" />
-          <span class="slotrow__label">{{ label(r) }}</span>
-          <button class="btn btn--ghost btn--sm" type="button" (click)="removeSlot(i)" aria-label="Remove this slot">Remove</button>
-        </div>
-      }
-      <div class="actions">
-        <button class="btn btn--secondary btn--sm" type="button" (click)="addSlot()">+ Add time slot</button>
-        <span class="muted small">Quick add:</span>
-        @for (p of presets; track p.label) { <button class="btn btn--ghost btn--sm" type="button" (click)="addPreset(p)">{{ p.label }}</button> }
-      </div>
-      @if (slotError()) { <p class="field__error" role="alert">{{ slotError() }}</p> }
+      <label class="field"><span class="field__label">Time slots (one per line, like 10:00-13:00)</span>
+        <textarea class="input" rows="4" formControlName="slots"></textarea></label>
       @if (settingsMessage()) { <div [class]="'banner ' + (settingsFailed() ? 'banner--error' : 'banner--success')" role="status">{{ settingsMessage() }}</div> }
       <button class="btn btn--primary" type="submit">Save pickup settings</button>
     </form>
@@ -104,13 +85,13 @@ export class AdminPickups implements OnInit {
   private page = 1;
   protected readonly settings = new FormGroup({
     pickupEnabled: new FormControl(true, { nonNullable: true }), sameDayEnabled: new FormControl(true, { nonNullable: true }), nextDayEnabled: new FormControl(true, { nonNullable: true }),
-    sameDayCutoffHour: new FormControl(15, { nonNullable: true }), minHoursBeforeSlot: new FormControl(2, { nonNullable: true }),
+    sameDayCutoffHour: new FormControl(15, { nonNullable: true }), minHoursBeforeSlot: new FormControl(2, { nonNullable: true }), slots: new FormControl('', { nonNullable: true }),
   });
 
   ngOnInit(): void {
     const s = this.statusFilter();
     if ((STATUSES as string[]).includes(s)) this.status.set(s as PickupStatus);
-    this.api.pickupSettings().subscribe({ next: s => this.applySettings(s) });
+    this.api.pickupSettings().subscribe({ next: s => this.settings.reset({ ...s, slots: s.slots.join('\n') }) });
     this.load();
   }
 
@@ -127,42 +108,11 @@ export class AdminPickups implements OnInit {
     });
   }
 
-  // ----- pickup time slots (picked with time inputs, so there is no format to get wrong) -----
-  protected readonly slotRows = signal<{ start: string; end: string }[]>([]);
-  protected readonly hours = Array.from({ length: 24 }, (_, h) => ({ v: h, label: formatHour(h) }));
-  protected readonly notices = [0, 1, 2, 3, 4, 6];
-  protected readonly presets = [
-    { label: 'Morning 10 AM - 1 PM', start: '10:00', end: '13:00' }, { label: 'Afternoon 1 PM - 4 PM', start: '13:00', end: '16:00' }, { label: 'Evening 4 PM - 7 PM', start: '16:00', end: '19:00' },
-  ];
-
-  private applySettings(s: PickupSettings): void {
-    this.settings.reset({ pickupEnabled: s.pickupEnabled, sameDayEnabled: s.sameDayEnabled, nextDayEnabled: s.nextDayEnabled, sameDayCutoffHour: s.sameDayCutoffHour, minHoursBeforeSlot: s.minHoursBeforeSlot });
-    this.slotRows.set(s.slots.map(id => { const [start, end] = id.split('-'); return { start, end }; }));
-  }
-
-  protected label(r: { start: string; end: string }): string { return r.start && r.end ? `${formatTime(r.start)} - ${formatTime(r.end)}` : ''; }
-  protected setSlot(i: number, key: 'start' | 'end', value: string): void { this.slotRows.update(rows => rows.map((r, idx) => idx === i ? { ...r, [key]: value } : r)); }
-  protected addSlot(): void { this.slotRows.update(rows => rows.length >= 8 ? rows : [...rows, { start: '10:00', end: '13:00' }]); }
-  protected removeSlot(i: number): void { this.slotRows.update(rows => rows.filter((_, idx) => idx !== i)); }
-  protected addPreset(p: { start: string; end: string }): void {
-    if (this.slotRows().length < 8 && !this.slotRows().some(r => r.start === p.start && r.end === p.end)) this.slotRows.update(rows => [...rows, { start: p.start, end: p.end }]);
-  }
-
-  protected slotError(): string {
-    const rows = this.slotRows();
-    if (rows.length === 0) return 'Add at least one time slot.';
-    if (rows.some(r => !r.start || !r.end)) return 'Choose a start and an end time for every slot.';
-    if (rows.some(r => r.end <= r.start)) return 'The end time must be after the start time.';
-    if (new Set(rows.map(r => r.start + r.end)).size !== rows.length) return 'The same time slot is listed twice.';
-    return '';
-  }
-
   protected saveSettings(): void {
-    if (this.slotError()) { this.settingsFailed.set(true); this.settingsMessage.set(this.slotError()); return; }
     const v = this.settings.getRawValue();
-    const slots = [...this.slotRows()].sort((a, b) => a.start.localeCompare(b.start)).map(r => `${r.start}-${r.end}`);
-    this.api.savePickupSettings({ ...v, sameDayCutoffHour: Number(v.sameDayCutoffHour), minHoursBeforeSlot: Number(v.minHoursBeforeSlot), slots }).subscribe({
-      next: s => { this.settingsFailed.set(false); this.settingsMessage.set('Pickup settings saved.'); this.applySettings(s); },
+    this.api.savePickupSettings({ ...v, sameDayCutoffHour: Number(v.sameDayCutoffHour), minHoursBeforeSlot: Number(v.minHoursBeforeSlot),
+      slots: v.slots.split('\n').map(s => s.trim()).filter(s => s) }).subscribe({
+      next: s => { this.settingsFailed.set(false); this.settingsMessage.set('Pickup settings saved.'); this.settings.reset({ ...s, slots: s.slots.join('\n') }); },
       error: e => { this.settingsFailed.set(true); this.settingsMessage.set(friendlyError(e)); },
     });
   }

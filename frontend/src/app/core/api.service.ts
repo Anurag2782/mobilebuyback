@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Brand, Device, PickupOptions, PincodeCheck, ProblemDetails, Tracking, Question, Quote, SubmitPayload, Submission, Variant } from './api.models';
+import { Brand, Device, InvoiceView, PickupOptions, PincodeCheck, ProblemDetails, Question, Quote, RecoverStartResult, RecoverVerifyResult, SubmitPayload, Submission, Tracking, Variant } from './api.models';
 
 /** Turn any HTTP failure into a safe, human-readable message. */
 export function friendlyError(err: unknown): string {
@@ -65,4 +65,12 @@ export class ApiService {
     for (const f of photos) form.append('photos', f, f.name);
     return this.http.post<Submission>(`${this.base}/buyback-requests`, form);
   }
+
+  // ----- forgotten reference number (mobile number + a code emailed to the address given with the request) -----
+  recoverStart(mobile: string): Observable<RecoverStartResult> { return this.http.post<RecoverStartResult>(`${this.base}/buyback-requests/recover/start`, { mobile }); }
+  recoverVerify(mobile: string, code: string): Observable<RecoverVerifyResult> { return this.http.post<RecoverVerifyResult>(`${this.base}/buyback-requests/recover/verify`, { mobile, code }); }
+
+  // ----- the customer's bill: private link from the email, or reference + mobile -----
+  invoiceByToken(token: string): Observable<InvoiceView> { return this.http.get<InvoiceView>(`${this.base}/invoices/${encodeURIComponent(token)}`); }
+  invoiceByReference(reference: string, mobile: string): Observable<InvoiceView> { return this.http.post<InvoiceView>(`${this.base}/buyback-requests/invoice`, { reference, mobile }); }
 }
