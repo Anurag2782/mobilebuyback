@@ -11,9 +11,11 @@ import { AdminAuth } from './admin-auth';
  * Phones: a top bar with a Menu button; the sidebar slides in from the left over a dark backdrop (tap outside or Escape closes it,
  * and it closes by itself after choosing a page). A pickup agent has only two links, so on a phone they sit in the top bar.
  */
+import { ThemeToggle } from '../shared/theme-toggle';
+
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [ThemeToggle, RouterOutlet, RouterLink, RouterLinkActive],
   styles: [`
     :host { display: block; }
     .shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
@@ -56,6 +58,7 @@ import { AdminAuth } from './admin-auth';
   template: `
     <div class="shell" [class.agent]="isAgent()">
       <header class="topbar">
+        <app-theme-toggle />
         <strong>{{ isAgent() ? 'Pickup agent' : 'Admin' }}</strong>
         @if (isAgent()) {
           <nav class="top-links" aria-label="Pickup agent">
@@ -84,6 +87,7 @@ import { AdminAuth } from './admin-auth';
           <a routerLink="/admin/account" routerLinkActive="active">Account</a>
         </nav>
         <div class="side-foot">
+          <app-theme-toggle />
           @if (name()) { <span class="who">Signed in as {{ name() }}</span> }
           <button type="button" class="btn btn--secondary btn--sm" (click)="logout()">Log out</button>
         </div>

@@ -2,11 +2,13 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AdminAuth } from './admin-auth';
 
-export const adminGuard: CanActivateFn = () => {
+export const adminGuard: CanActivateFn = async () => {
   const auth = inject(AdminAuth);
+  const router = inject(Router);                        // inject() only works BEFORE the first await
   if (auth.isLoggedIn()) return true;
-  auth.logout();                                       // clear any expired token
-  return inject(Router).createUrlTree(['/admin/login']);
+  if (await auth.restoreFromOtherTabs()) return true;   // opened in a new tab: borrow the login from another open tab
+  auth.clear();                                         // forget any expired token (only in this tab)
+  return router.createUrlTree(['/admin/login']);
 };
 
 /** Owner-only screens. A pickup agent who types such an address is sent to their own page. */

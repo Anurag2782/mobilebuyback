@@ -33,6 +33,15 @@ public class AssignPickupRequest
 public record PickupAssignmentDto(int Id, int AgentId, string AgentName, string AssignedByName, AssignmentStatus Status, DateTime AssignedAt, DateTime? EndedAt, string? Note);
 
 // ----- agent: own pickups only -----
-public record AgentPickupDto(PickupInfoDto Pickup, int RequestId, string Reference, string CustomerName, string CustomerMobile, string Device);
+/// <summary>CollectBlockedReason: why "Mark phone collected" is not allowed right now (null = allowed).</summary>
+public record AgentPickupDto(PickupInfoDto Pickup, int RequestId, string Reference, string CustomerName, string CustomerMobile, string Device,
+    RequestStatus RequestStatus, bool InspectionDone, string? CollectBlockedReason);
 
 public class AgentCompleteRequest { [MaxLength(1000)] public string? Note { get; set; } }
+
+/// <summary>What the agent sees while buying the phone at the door. Money fields are empty when the owner has switched agent buying off.</summary>
+public record AgentSaleDto(int RequestId, string Reference, RequestStatus Status, bool CanBuy,
+    decimal EstimatedAmount, decimal? InspectedAmount, bool InspectionCompleted,
+    decimal? FinalOfferAmount, string? FinalOfferReason, decimal? MaxOffer,
+    decimal TotalPaid, IReadOnlyList<PaymentDto> Payments, IReadOnlyList<RequestStatus> AllowedStatuses,
+    string? BillNumber, bool BillEmailed, string? BillEmailError, string? CustomerEmail, bool CanReopen, DateTime? ReopenUntil);

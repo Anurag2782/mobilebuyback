@@ -81,7 +81,7 @@ public class AdminRequestService(AppDbContext db)
             r.Payments.OrderBy(p => p.PaidAt)
                 .Select(p => new PaymentDto(p.Id, p.Amount, p.Method, p.PaymentReference, p.PaidAt, p.Notes)).ToList(),
             r.Payments.Sum(p => p.Amount), StatusTransitions.ManuallySettable(r.Status),
-            r.PickupBooking is null ? null : PickupService.ToInfo(r.PickupBooking), r.CustomerEmail);
+            r.PickupBooking is null ? null : PickupService.ToInfo(r.PickupBooking), r.CustomerEmail, r.InspectedAmount, r.Status == RequestStatus.Rejected);
     }
 
     public async Task UpdateNotesAsync(int id, string? notes, CancellationToken ct)

@@ -15,9 +15,13 @@ public class EmailOptions
     /// <summary>A Gmail APP PASSWORD (Google Account → Security → 2-Step Verification → App passwords), never the normal password.</summary>
     public string Password { get; set; } = "";
     public string FromName { get; set; } = "";
+    /// <summary>true for Gmail and any real mail server (STARTTLS). Set false only for a local test mailbox such as smtp4dev or Papercut.</summary>
+    public bool UseSsl { get; set; } = true;
     /// <summary>Public address of the website, used in links inside emails, e.g. https://buyback.example.com (no trailing slash).</summary>
     public string PublicBaseUrl { get; set; } = "";
-    public bool IsConfigured => User.Length > 0 && Password.Length > 0;
+    /// <summary>Ready to send: a user and app password, or (local test mailbox) no encryption and any host.</summary>
+    public bool IsConfigured => Host.Length > 0 && ((User.Length > 0 && Password.Length > 0) || !UseSsl);
+    public string FromAddress => User.Length > 0 ? User : "no-reply@localhost.test";
     public string? Link(string path) => PublicBaseUrl.Length == 0 ? null : PublicBaseUrl.TrimEnd('/') + path;
 }
 
@@ -34,14 +38,15 @@ public class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<SmtpEmailSe
     public async Task<EmailSendResult> SendAsync(EmailMessage m, CancellationToken ct)
     {
         var o = options.Value;
-        if (!o.IsConfigured) return new EmailSendResult(false, "Email is not set up on the server yet (Email__User / Email__Password).");
+        if (!o.IsConfigured) return new EmailSendResult(false, "Email is not set up on the server yet (Email:User and Email:Password, or a local test mailbox with Email:UseSsl=false).");
         try
         {
-            using var mail = new MailMessage { From = new MailAddress(o.User, string.IsNullOrWhiteSpace(o.FromName) ? o.User : o.FromName), Subject = m.Subject, SubjectEncoding = System.Text.Encoding.UTF8 };
+            using var mail = new MailMessage { From = new MailAddress(o.FromAddress, string.IsNullOrWhiteSpace(o.FromName) ? o.FromAddress : o.FromName), Subject = m.Subject, SubjectEncoding = System.Text.Encoding.UTF8 };
             mail.To.Add(m.To);
             mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(m.Text, System.Text.Encoding.UTF8, "text/plain"));
             mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(m.Html, System.Text.Encoding.UTF8, "text/html"));
-            using var client = new SmtpClient(o.Host, o.Port) { EnableSsl = true, Credentials = new NetworkCredential(o.User, o.Password), Timeout = 20_000 };
+            using var client = new SmtpClient(o.Host, o.Port) { EnableSsl = o.UseSsl, Timeout = 20_000 };
+            if (o.User.Length > 0 && o.Password.Length > 0) client.Credentials = new NetworkCredential(o.User, o.Password);
             await client.SendMailAsync(mail, ct);
             return new EmailSendResult(true, null);
         }

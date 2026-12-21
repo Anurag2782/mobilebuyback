@@ -226,7 +226,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.BuybackRequestId, x.Kind });
         });
 
-        b.Entity<InspectionSettings>(e => e.Property(x => x.IdTypes).HasMaxLength(400).IsRequired());
+        b.Entity<InspectionSettings>(e =>
+        {
+            e.Property(x => x.IdTypes).HasMaxLength(400).IsRequired();
+            e.Property(x => x.AgentMaxOffer).HasPrecision(12, 2);
+        });
 
         b.Entity<Invoice>(e =>
         {

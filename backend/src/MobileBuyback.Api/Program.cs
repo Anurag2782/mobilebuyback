@@ -57,6 +57,7 @@ builder.Services.AddScoped<AdminPricingService>();
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.PincodeService>();
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.PickupService>();
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.PickupAssignmentService>();
+builder.Services.AddScoped<MobileBuyback.Api.Logistics.AgentSaleService>();
 builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<MobileBuyback.Api.Import.AdminImportService>();
 builder.Services.AddScoped<BuybackSubmissionService>();

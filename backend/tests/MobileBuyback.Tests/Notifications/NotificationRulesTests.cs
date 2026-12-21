@@ -96,6 +96,13 @@ public class EmailTemplatesTests
 public class EmailOptionsTests
 {
     [Fact] public void Not_configured_without_user_and_password() { Assert.False(new EmailOptions().IsConfigured); Assert.False(new EmailOptions { User = "a@gmail.com" }.IsConfigured); Assert.True(new EmailOptions { User = "a@gmail.com", Password = "x" }.IsConfigured); }
+    [Fact] public void A_local_test_mailbox_needs_no_password_but_only_without_encryption()
+    {
+        Assert.True(new EmailOptions { Host = "localhost", Port = 2525, UseSsl = false }.IsConfigured);
+        Assert.False(new EmailOptions { Host = "localhost", Port = 2525, UseSsl = true }.IsConfigured);       // Gmail-style needs the app password
+        Assert.False(new EmailOptions { Host = "", UseSsl = false }.IsConfigured);
+    }
+    [Fact] public void The_test_email_has_a_subject_and_text() { var m = EmailTemplates.Test("a@b.co", "Shop"); Assert.Contains("Test email", m.Subject); Assert.Contains("sending works", m.Text); }
     [Fact] public void Links_use_the_public_address_without_a_double_slash()
     {
         Assert.Null(new EmailOptions().Link("/bill/x"));

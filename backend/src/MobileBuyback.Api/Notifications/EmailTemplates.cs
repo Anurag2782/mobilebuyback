@@ -13,6 +13,9 @@ public static class EmailTemplates
         $"<div style=\"font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:auto;padding:16px;color:#111\"><h2 style=\"margin:0 0 12px\">{E(shop)}</h2>{body}" +
         "<p style=\"color:#666;font-size:12px;margin-top:24px\">This is an automatic message. Please do not share it with anyone.</p></div>";
 
+    public static EmailMessage Test(string to, string shop) => new(to, $"Test email from {shop}",
+        Wrap(shop, "<p>This is a test email. If you can read it, sending works.</p>"), $"This is a test email from {shop}. If you can read it, sending works.");
+
     public static EmailMessage Otp(string to, string shop, string code, int minutes) => new(to, $"{code} is your {shop} code",
         Wrap(shop, $"<p>Your code to find your buyback request is:</p><p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">{E(code)}</p><p>It works for {minutes} minutes. If you did not ask for it, ignore this email.</p>"),
         $"Your {shop} code is {code}. It works for {minutes} minutes. If you did not ask for it, ignore this email.");

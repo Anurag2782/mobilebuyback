@@ -5,7 +5,7 @@ import { AdminManagementApi } from './admin-management-api';
 import { InspectionEvidenceSection } from './inspection-evidence';
 import { Inspection, InspectionEvidence } from './management.models';
 
-const req = { phonePhotosRequired: true, minPhonePhotos: 2, maxPhonePhotos: 3, idTypeRequired: true, idNumberRequired: true, idPhotoRequired: true, maxIdPhotos: 1, idTypes: ['Aadhaar', 'PAN', 'Other'] };
+const req = { phonePhotosRequired: true, minPhonePhotos: 2, maxPhonePhotos: 3, idTypeRequired: true, idNumberRequired: true, idPhotoRequired: true, maxIdPhotos: 1, idTypes: ['Aadhaar', 'PAN', 'Other'], agentCanBuy: true, agentMaxOffer: null, agentReopenHours: 24 };
 const photo = (id: number, kind: 'PhonePhoto' | 'IdProof') => ({ id, kind, fileName: `p${id}.jpg`, sizeBytes: 1000, uploadedBy: 'PickupAgent' as const, uploadedByName: 'Ravi Kumar', at: '2026-12-10T09:00:00Z' });
 const ev = (o: Partial<InspectionEvidence> = {}): InspectionEvidence => ({ requirements: req, phonePhotos: [], idPhotos: [], idType: null, idNumber: null, idRecordedByName: null, idRecordedAt: null, ...o });
 const insp = (e: InspectionEvidence) => ({ requestId: 9, evidence: e } as unknown as Inspection);

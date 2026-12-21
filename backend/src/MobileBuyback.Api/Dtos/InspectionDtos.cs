@@ -20,7 +20,8 @@ public record InspectionPreviewDto(decimal? Estimate, QuoteOutcome Outcome, deci
 
 /// <summary>What the owner requires before an inspection can be completed (also sent to the agent so the screen can say what is missing).</summary>
 public record InspectionRequirementsDto(bool PhonePhotosRequired, int MinPhonePhotos, int MaxPhonePhotos,
-    bool IdTypeRequired, bool IdNumberRequired, bool IdPhotoRequired, int MaxIdPhotos, IReadOnlyList<string> IdTypes);
+    bool IdTypeRequired, bool IdNumberRequired, bool IdPhotoRequired, int MaxIdPhotos, IReadOnlyList<string> IdTypes,
+    bool AgentCanBuy, decimal? AgentMaxOffer, int AgentReopenHours);
 
 public record EvidencePhotoDto(int Id, EvidenceKind Kind, string FileName, long SizeBytes, ChangeSource UploadedBy, string UploadedByName, DateTime At);
 
@@ -61,4 +62,7 @@ public class SaveInspectionSettingsRequest
     public bool IdPhotoRequired { get; set; }
     [Range(1, 4)] public int MaxIdPhotos { get; set; }
     [Required] public List<string> IdTypes { get; set; } = new();
+    public bool AgentCanBuy { get; set; } = true;
+    [Range(0, 10000000)] public decimal? AgentMaxOffer { get; set; }
+    [Range(0, 720)] public int AgentReopenHours { get; set; } = 24;
 }

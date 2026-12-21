@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using MobileBuyback.Api.Dtos;
+using MobileBuyback.Api.Requests;
 using MobileBuyback.Api.Invoicing;
 using MobileBuyback.Api.Notifications;
 
@@ -62,4 +64,19 @@ public class AdminInvoiceController(InvoiceService invoices) : ControllerBase
 
     [HttpPost("api/admin/buyback-requests/{id:int}/invoice/send")]
     public async Task<ActionResult<InvoiceAdminDto>> Send(int id, [FromBody] SendInvoiceRequest body, CancellationToken ct) => Ok(await invoices.SendAsync(id, User.AdminId(), body.Email, ct));
+}
+
+/// <summary>Lets the owner (or the developer on a laptop) check that sending email works, without making a request.</summary>
+[ApiController]
+[Authorize(Policy = "AdminOnly")]
+public class AdminEmailController(IEmailSender sender, IOptions<EmailOptions> options, IOptions<ShopOptions> shop) : ControllerBase
+{
+    [HttpPost("api/admin/email/test")]
+    public async Task<ActionResult<EmailTestResultDto>> Test([FromBody] SendTestEmailRequest body, CancellationToken ct)
+    {
+        if (!EmailAddress.TryNormalize(body.To, out var to)) throw Common.ApiException.Validation("to", "Enter a valid email address.");
+        var o = options.Value;
+        var r = await sender.SendAsync(EmailTemplates.Test(to, shop.Value.Name), ct);
+        return Ok(new EmailTestResultDto(o.IsConfigured, r.Sent, r.Error, o.Host, o.Port, o.UseSsl, o.PublicBaseUrl.Length == 0 ? null : o.PublicBaseUrl));
+    }
 }

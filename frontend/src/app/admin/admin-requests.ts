@@ -14,6 +14,10 @@ import { STATUSES, statusClass, statusLabel } from './status';
   imports: [ReactiveFormsModule, RouterLink, DatePipe, InrPipe, StateView],
   template: `
     <h1>Buyback requests</h1>
+    <div class="quick" role="group" aria-label="Filter by status">
+      <button type="button" [attr.aria-pressed]="!filters.controls.status.value" (click)="pick('')">All</button>
+      @for (s of statuses; track s) { <button type="button" [attr.aria-pressed]="filters.controls.status.value === s" (click)="pick(s)">{{ label(s) }}</button> }
+    </div>
     <form class="toolbar card" [formGroup]="filters" (ngSubmit)="search()">
       <label class="field"><span class="field__label">Reference or mobile</span>
         <input class="input" type="search" formControlName="search" placeholder="MB-2026-… or 98765…" /></label>
@@ -92,6 +96,7 @@ export class AdminRequests implements OnInit {
     this.load();
   }
 
+  protected pick(status: RequestStatus | ''): void { this.filters.controls.status.setValue(status); this.search(); }
   protected search(): void { this.page = 1; this.load(); }
   protected reset(): void { this.filters.reset(); this.page = 1; this.load(); }
   protected go(page: number): void { this.page = page; this.load(); }

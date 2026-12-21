@@ -9,7 +9,7 @@ public class IdProofRulesTests
     private static readonly string[] Types = { "Aadhaar", "Driving licence", "Voter ID", "PAN", "Passport", "Other" };
     private static string ValidAadhaar(string first11) => first11 + IdProofRules.VerhoeffCheckDigit(first11);
     private static InspectionRequirementsDto Req(bool photos = true, int min = 2, bool type = true, bool number = true, bool idPhoto = true) =>
-        new(photos, min, 8, type, number, idPhoto, 2, Types);
+        new(photos, min, 8, type, number, idPhoto, 2, Types, true, null, 24);
 
     // ---------- Verhoeff ----------
     [Fact] public void The_published_Verhoeff_example_is_valid() { Assert.Equal(3, IdProofRules.VerhoeffCheckDigit("236")); Assert.True(IdProofRules.VerhoeffValid("2363")); }
@@ -81,6 +81,20 @@ public class IdProofRulesTests
     // ---------- the owner's settings ----------
     private static SaveInspectionSettingsRequest Settings() => new() { PhonePhotosRequired = true, MinPhonePhotos = 2, MaxPhonePhotos = 8, IdTypeRequired = true, IdNumberRequired = true, IdPhotoRequired = true, MaxIdPhotos = 2, IdTypes = Types.ToList() };
     [Fact] public void The_default_settings_are_valid() => Assert.Empty(IdProofRules.ValidateSettings(Settings()));
+    [Fact] public void The_agent_offer_limit_must_be_a_sensible_amount_or_empty()
+    {
+        var s = Settings(); s.AgentMaxOffer = null; Assert.Empty(IdProofRules.ValidateSettings(s));
+        s.AgentMaxOffer = 25000; Assert.Empty(IdProofRules.ValidateSettings(s));
+        s.AgentMaxOffer = -1; Assert.NotEmpty(IdProofRules.ValidateSettings(s));
+        s.AgentMaxOffer = 20_000_000; Assert.NotEmpty(IdProofRules.ValidateSettings(s));
+    }
+    [Fact] public void The_agent_reopen_time_is_between_zero_and_thirty_days()
+    {
+        var s = Settings(); s.AgentReopenHours = 0; Assert.Empty(IdProofRules.ValidateSettings(s));
+        s.AgentReopenHours = 720; Assert.Empty(IdProofRules.ValidateSettings(s));
+        s.AgentReopenHours = 721; Assert.NotEmpty(IdProofRules.ValidateSettings(s));
+        s.AgentReopenHours = -1; Assert.NotEmpty(IdProofRules.ValidateSettings(s));
+    }
     [Fact] public void The_minimum_cannot_exceed_the_maximum() { var s = Settings(); s.MinPhonePhotos = 9; Assert.NotEmpty(IdProofRules.ValidateSettings(s)); }
     [Fact] public void Required_photos_need_a_minimum_of_one() { var s = Settings(); s.MinPhonePhotos = 0; Assert.NotEmpty(IdProofRules.ValidateSettings(s)); }
     [Fact] public void An_ID_number_needs_the_ID_type() { var s = Settings(); s.IdTypeRequired = false; Assert.Single(IdProofRules.ValidateSettings(s)); }

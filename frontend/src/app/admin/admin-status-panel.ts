@@ -21,7 +21,13 @@ const HINTS: Partial<Record<RequestStatus, string>> = {
     <section class="card">
       <h2>Status</h2>
       <p>Current status: <span [class]="'badge ' + cls(detail().status)">{{ label(detail().status) }}</span></p>
-      @if (detail().allowedStatuses.length === 0) {
+      @if (detail().canReopen) {
+        <div class="banner banner--warn">The offer was rejected. If that was a mistake, or the customer has changed their mind, you can reopen it. It goes back to <strong>Under review</strong> so the offer can be changed.</div>
+        <label class="field"><span class="field__label">Why are you reopening it? (required)</span>
+          <input class="input" maxlength="300" [value]="reopenReason()" (input)="reopenReason.set($any($event.target).value)" placeholder="e.g. Customer called back and agreed to the new price" /></label>
+        @if (message()) { <div [class]="'banner ' + (failed() ? 'banner--error' : 'banner--success')" role="status">{{ message() }}</div> }
+        <button class="btn btn--primary" type="button" [disabled]="busy() || reopenReason().trim().length < 3" (click)="reopen()">Reopen this request</button>
+      } @else if (detail().allowedStatuses.length === 0) {
         <p class="muted">This request is closed. No further status changes are possible.</p>
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -54,6 +60,15 @@ export class StatusPanel {
   protected readonly message = signal('');
   protected readonly failed = signal(false);
   protected readonly submitted = signal(false);
+  protected readonly reopenReason = signal('');
+  protected reopen(): void {
+    this.busy.set(true); this.message.set('');
+    this.api.reopen(this.detail().id, this.reopenReason().trim()).subscribe({
+      next: d => { this.busy.set(false); this.failed.set(false); this.reopenReason.set(''); this.message.set('Reopened.'); this.updated.emit(d); },
+      error: e => { this.busy.set(false); this.failed.set(true); this.message.set(friendlyError(e)); },
+    });
+  }
+
   protected readonly form = new FormGroup({
     status: new FormControl<RequestStatus | ''>('', { nonNullable: true }),
     note: new FormControl('', { nonNullable: true }),

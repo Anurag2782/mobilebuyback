@@ -39,7 +39,7 @@ export interface PricingAudit { id: number; pricingRuleId: number | null; action
 
 // ----- pincodes, pickups, Excel import (mirrors LogisticsDtos.cs) -----
 import { PickupStatus } from '../core/api.models';
-import { PickupInfo, RequestStatus } from './admin.models';
+import { PaymentInfo, PickupInfo, RequestStatus } from './admin.models';
 export interface PincodeAdmin { id: number; pincode: string; area: string | null; isActive: boolean; }
 export interface SavePincode { pincode: string; area: string | null; isActive: boolean; }
 export interface PincodeImportResult { added: number; reactivated: number; alreadyPresent: number; invalid: string[]; }
@@ -62,7 +62,10 @@ export interface ResetAgentPassword { password: string; }
 export interface AssignPickup { agentId: number; note: string | null; }
 export type AssignmentStatus = 'Active' | 'Reassigned' | 'Completed' | 'Cancelled';
 export interface PickupAssignment { id: number; agentId: number; agentName: string; assignedByName: string; status: AssignmentStatus; assignedAt: string; endedAt: string | null; note: string | null; }
-export interface AgentPickup { pickup: PickupInfo; requestId: number; reference: string; customerName: string; customerMobile: string; device: string; }
+export interface AgentPickup {
+  pickup: PickupInfo; requestId: number; reference: string; customerName: string; customerMobile: string; device: string;
+  requestStatus: RequestStatus; inspectionDone: boolean; collectBlockedReason: string | null;
+}
 export interface AgentComplete { note: string | null; }
 
 // ----- inspection (answers corrected on the spot, every change logged) -----
@@ -105,6 +108,7 @@ export type EvidenceKind = 'PhonePhoto' | 'IdProof';
 export interface InspectionRequirements {
   phonePhotosRequired: boolean; minPhonePhotos: number; maxPhonePhotos: number;
   idTypeRequired: boolean; idNumberRequired: boolean; idPhotoRequired: boolean; maxIdPhotos: number; idTypes: string[];
+  agentCanBuy: boolean; agentMaxOffer: number | null; agentReopenHours: number;
 }
 export interface EvidencePhoto { id: number; kind: EvidenceKind; fileName: string; sizeBytes: number; uploadedBy: ChangeSource; uploadedByName: string; at: string; }
 export interface InspectionEvidence {
@@ -115,4 +119,22 @@ export interface SaveIdentity { idType: string | null; idNumber: string | null; 
 export interface SaveInspectionSettings {
   phonePhotosRequired: boolean; minPhonePhotos: number; maxPhonePhotos: number;
   idTypeRequired: boolean; idNumberRequired: boolean; idPhotoRequired: boolean; maxIdPhotos: number; idTypes: string[];
+  agentCanBuy: boolean; agentMaxOffer: number | null; agentReopenHours: number;
 }
+
+// ----- the agent buys the phone at the door -----
+export interface AgentSale {
+  requestId: number; reference: string; status: RequestStatus; canBuy: boolean;
+  estimatedAmount: number; inspectedAmount: number | null; inspectionCompleted: boolean;
+  finalOfferAmount: number | null; finalOfferReason: string | null; maxOffer: number | null;
+  totalPaid: number; payments: PaymentInfo[]; allowedStatuses: RequestStatus[];
+  billNumber: string | null; billEmailed: boolean; billEmailError: string | null; customerEmail: string | null;
+  canReopen: boolean; reopenUntil: string | null;
+}
+
+// ----- email check -----
+export interface SendTestEmail { to: string; }
+export interface EmailTestResult { configured: boolean; sent: boolean; error: string | null; host: string; port: number; useSsl: boolean; publicBaseUrl: string | null; }
+
+// ----- reopening a rejected offer -----
+export interface ReopenRequest { reason: string; }

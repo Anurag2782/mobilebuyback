@@ -5,7 +5,7 @@ import { OfferPanel } from './admin-offer-panel';
 import { RequestDetail, RequestStatus } from './admin.models';
 
 const make = (o: Partial<RequestDetail> = {}): RequestDetail => ({
-  id: 7, reference: 'MB-1', status: 'UnderReview', customerName: 'A', customerMobile: '9876543210', customerEmail: null, city: 'Agra', createdAt: '', consentAcceptedAt: '', consentVersion: 'v1',
+  id: 7, reference: 'MB-1', status: 'UnderReview', customerName: 'A', customerMobile: '9876543210', customerEmail: null, inspectedAmount: null, canReopen: false, city: 'Agra', createdAt: '', consentAcceptedAt: '', consentVersion: 'v1',
   estimatedAmount: 16160, finalOfferAmount: null, finalOfferReason: null, finalOfferAt: null, internalNotes: null,
   quote: {} as RequestDetail['quote'], photos: [], history: [], payments: [], totalPaid: 0, allowedStatuses: [], pickup: null, ...o,
 });
@@ -71,4 +71,17 @@ describe('OfferPanel', () => {
     expect(el.querySelector('form')).toBeNull();
     expect(el.textContent).toContain('can no longer be changed');
   });
+
+  it('after inspection it starts from the inspected value and compares the offer with it', async () => {
+    const { el, type, submit, api } = await setup(make({ inspectedAmount: 14200 }));
+    expect((el.querySelector('input[type=number]') as HTMLInputElement).value).toBe('14200');
+    expect(el.textContent).toContain('Inspected value');
+    // an offer equal to the inspected value (even though it differs from the online estimate) needs no reason
+    await submit();
+    expect(api.setOffer).toHaveBeenCalledTimes(1);
+    // a different offer needs a reason that names the inspected value
+    await type('input[type=number]', '13000');
+    expect(el.textContent).toContain('inspected value');
+  });
 });
+

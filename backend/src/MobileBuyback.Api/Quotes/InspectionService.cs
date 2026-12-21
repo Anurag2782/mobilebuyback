@@ -56,7 +56,10 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
     }
 
     private static InspectionRequirementsDto ToRequirements(InspectionSettings s) =>
-        new(s.RequirePhonePhotos, s.MinPhonePhotos, s.MaxPhonePhotos, s.RequireIdType, s.RequireIdNumber, s.RequireIdPhoto, s.MaxIdPhotos, IdProofRules.ParseTypes(s.IdTypes));
+        new(s.RequirePhonePhotos, s.MinPhonePhotos, s.MaxPhonePhotos, s.RequireIdType, s.RequireIdNumber, s.RequireIdPhoto, s.MaxIdPhotos, IdProofRules.ParseTypes(s.IdTypes), s.AgentCanBuy, s.AgentMaxOffer, s.AgentReopenHours);
+
+    /// <summary>When true the agent also sees prices and can make the offer and take the payment at the door.</summary>
+    public async Task<bool> AgentCanBuyAsync(CancellationToken ct) => (await SettingsRowAsync(ct)).AgentCanBuy;
 
     public async Task<InspectionRequirementsDto> GetSettingsAsync(CancellationToken ct) => ToRequirements(await SettingsRowAsync(ct));
 
@@ -68,6 +71,7 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
         s.RequirePhonePhotos = req.PhonePhotosRequired; s.MinPhonePhotos = req.MinPhonePhotos; s.MaxPhonePhotos = req.MaxPhonePhotos;
         s.RequireIdType = req.IdTypeRequired; s.RequireIdNumber = req.IdNumberRequired; s.RequireIdPhoto = req.IdPhotoRequired; s.MaxIdPhotos = req.MaxIdPhotos;
         s.IdTypes = IdProofRules.JoinTypes(req.IdTypes);
+        s.AgentCanBuy = req.AgentCanBuy; s.AgentMaxOffer = req.AgentMaxOffer is > 0 ? req.AgentMaxOffer : null; s.AgentReopenHours = req.AgentReopenHours;
         await db.SaveChangesAsync(ct);
         return ToRequirements(s);
     }
@@ -75,10 +79,7 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
     /// <summary>Any change to the evidence (answers, photos, ID) means the inspection has to be confirmed again.</summary>
     private static void ReopenInspection(BuybackRequest r)
     {
-        if (r.Status == RequestStatus.Accepted)
-        {
-            //r.Status = BuybackStatus.InspectionPending;
-        }
+        //ReopenInspection(r);
     }
 
     private static List<QuestionDef> Defs(IEnumerable<ConditionQuestion> all) =>

@@ -68,6 +68,12 @@ public class StatusChangeRulesTests
 public class OfferRulesTests
 {
     [Fact] public void Offer_equal_to_estimate_needs_no_reason() => Assert.Empty(OfferRules.Validate(16160m, 16160m, null));
+    [Fact] public void After_inspection_the_message_names_the_inspected_value_not_the_estimate()
+    {
+        Assert.Contains("inspected value", OfferRules.Validate(15000m, 14200m, null, "inspected value")[0]);
+        Assert.Contains("estimate", OfferRules.Validate(15000m, 14200m, null)[0]);
+    }
+    [Fact] public void An_offer_equal_to_the_inspected_value_needs_no_reason() => Assert.Empty(OfferRules.Validate(14200m, 14200m, null, "inspected value"));
     [Fact] public void Different_offer_needs_a_reason() => Assert.Equal(1, OfferRules.Validate(15000m, 16160m, "  ").Count);
     [Fact] public void Different_offer_with_reason_is_fine() => Assert.Empty(OfferRules.Validate(15000m, 16160m, "Battery weaker than described"));
     [Fact] public void Higher_offer_also_needs_a_reason() => Assert.Equal(1, OfferRules.Validate(17000m, 16160m, null).Count);
@@ -112,5 +118,25 @@ public class PaymentRulesTests
         var unspecified = new DateTime(2026, 6, 1, 9, 30, 0, DateTimeKind.Unspecified);
         Assert.Equal(DateTimeKind.Utc, PaymentRules.NormalizePaidAt(unspecified, Now).Kind);
         Assert.Equal(unspecified.Ticks, PaymentRules.NormalizePaidAt(unspecified, Now).Ticks);
+    }
+}
+
+public class ReopenRulesTests
+{
+    private static readonly DateTime Now = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
+    [Fact] public void The_owner_can_reopen_a_rejected_request_at_any_time() => Assert.Empty(ReopenRules.Validate(RequestStatus.Rejected, Now.AddDays(-40), Now, true, 24, "Customer changed their mind"));
+    [Fact] public void An_agent_can_reopen_inside_the_window() => Assert.Empty(ReopenRules.Validate(RequestStatus.Rejected, Now.AddHours(-3), Now, false, 24, "Tapped no by mistake"));
+    [Fact] public void An_agent_cannot_reopen_after_the_window() => Assert.Single(ReopenRules.Validate(RequestStatus.Rejected, Now.AddHours(-25), Now, false, 24, "Tapped no by mistake"));
+    [Fact] public void An_agent_cannot_reopen_when_the_owner_switched_it_off() => Assert.Single(ReopenRules.Validate(RequestStatus.Rejected, Now.AddMinutes(-5), Now, false, 0, "Tapped no by mistake"));
+    [Fact] public void A_reason_is_always_needed() { Assert.Single(ReopenRules.Validate(RequestStatus.Rejected, Now, Now, true, 24, " ")); Assert.Single(ReopenRules.Validate(RequestStatus.Rejected, Now, Now, true, 24, "ab")); }
+    [Theory]
+    [InlineData(RequestStatus.New)] [InlineData(RequestStatus.UnderReview)] [InlineData(RequestStatus.OfferMade)] [InlineData(RequestStatus.Accepted)]
+    [InlineData(RequestStatus.Completed)] [InlineData(RequestStatus.Cancelled)]
+    public void Only_a_rejected_request_can_be_reopened(RequestStatus s) => Assert.Single(ReopenRules.Validate(s, Now, Now, true, 24, "reason"));
+    [Fact] public void The_deadline_is_the_rejection_time_plus_the_hours_and_empty_when_switched_off()
+    {
+        Assert.Equal(Now.AddHours(24), ReopenRules.Deadline(Now, 24)!.Value);
+        Assert.Null(ReopenRules.Deadline(Now, 0));
+        Assert.Null(ReopenRules.Deadline(null, 24));
     }
 }

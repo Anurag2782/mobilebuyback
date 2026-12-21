@@ -113,6 +113,8 @@ public static class IdProofRules
         if (types.Count > 12) errors.Add("At most 12 ID types.");
         if (types.Any(t => t.Length is < 2 or > 30 || t.Contains('|'))) errors.Add("Each ID type must be 2 to 30 characters and cannot contain |.");
         if (types.Distinct(StringComparer.OrdinalIgnoreCase).Count() != types.Count) errors.Add("An ID type is listed twice.");
+        if (s.AgentReopenHours is < 0 or > 720) errors.Add("The reopen time for agents must be between 0 and 720 hours (0 = agents cannot reopen).");
+        if (s.AgentMaxOffer is { } cap && (cap < 0 || cap > 10_000_000)) errors.Add("The agent offer limit must be between 0 and 1,00,00,000 (leave it empty for no limit).");
         return errors;
     }
 }

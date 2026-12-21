@@ -599,6 +599,16 @@ namespace MobileBuyback.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AgentCanBuy")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("AgentMaxOffer")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<int>("AgentReopenHours")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 

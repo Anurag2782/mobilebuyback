@@ -3,7 +3,7 @@ import { of } from 'rxjs';
 import { AdminManagementApi } from './admin-management-api';
 import { AdminInspectionSettings } from './admin-inspection-settings';
 
-const loaded = { phonePhotosRequired: true, minPhonePhotos: 2, maxPhonePhotos: 8, idTypeRequired: true, idNumberRequired: true, idPhotoRequired: false, maxIdPhotos: 2, idTypes: ['Aadhaar', 'PAN'] };
+const loaded = { phonePhotosRequired: true, minPhonePhotos: 2, maxPhonePhotos: 8, idTypeRequired: true, idNumberRequired: true, idPhotoRequired: false, maxIdPhotos: 2, idTypes: ['Aadhaar', 'PAN'], agentCanBuy: true, agentMaxOffer: null, agentReopenHours: 24 };
 
 async function setup() {
   const stub = { inspectionSettings: vi.fn(() => of(loaded)), saveInspectionSettings: vi.fn((b: unknown) => of({ ...(b as object) })) };
@@ -17,7 +17,7 @@ describe('AdminInspectionSettings', () => {
   it('shows the current requirements', async () => {
     const { el } = await setup();
     const boxes = Array.from(el.querySelectorAll('input[type=checkbox]')) as HTMLInputElement[];
-    expect(boxes.map(b => b.checked)).toEqual([true, true, true, false]);
+    expect(boxes.map(b => b.checked)).toEqual([true, true, true, true, false]);
     expect((el.querySelector('textarea') as HTMLTextAreaElement).value).toBe('Aadhaar\nPAN');
   });
 

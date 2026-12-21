@@ -34,7 +34,7 @@ public class AdminStaffController(StaffService staff) : ControllerBase
 /// <summary>What a pickup agent can do: see their own pickups and mark one collected. Nothing else (no prices, no other customers).</summary>
 [ApiController]
 [Authorize(Policy = "AgentOnly")]
-public class AgentPickupsController(PickupAssignmentService assignments, InspectionService inspections) : ControllerBase
+public class AgentPickupsController(PickupAssignmentService assignments, InspectionService inspections, AgentSaleService sales) : ControllerBase
 {
     /// <summary>scope=open (default): not finished yet. scope=done: the agent's latest collected pickups.</summary>
     [HttpGet("api/agent/pickups")]
@@ -48,15 +48,15 @@ public class AgentPickupsController(PickupAssignmentService assignments, Inspect
     // ----- inspection at the customer's door: the agent fills in or corrects the answers (no prices are ever returned) -----
     [HttpGet("api/agent/pickups/{id:int}/inspection")]
     public async Task<ActionResult<InspectionDto>> Inspection(int id, CancellationToken ct) =>
-        Ok(await inspections.GetAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), showPrice: false, ct));
+        Ok(await inspections.GetAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), showPrice: await inspections.AgentCanBuyAsync(ct), ct));
 
     [HttpPut("api/agent/pickups/{id:int}/inspection")]
     public async Task<ActionResult<InspectionDto>> SaveInspection(int id, [FromBody] SaveInspectionRequest body, CancellationToken ct) =>
-        Ok(await inspections.SaveAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), body, showPrice: false, ct));
+        Ok(await inspections.SaveAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), body, showPrice: await inspections.AgentCanBuyAsync(ct), ct));
 
     [HttpPost("api/agent/pickups/{id:int}/inspection/complete")]
     public async Task<ActionResult<InspectionDto>> CompleteInspection(int id, CancellationToken ct) =>
-        Ok(await inspections.CompleteAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), showPrice: false, ct));
+        Ok(await inspections.CompleteAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), showPrice: await inspections.AgentCanBuyAsync(ct), ct));
 
     // ----- evidence at the customer's door: photos of the phone, the seller's ID photo, ID type and number -----
     [HttpPost("api/agent/pickups/{id:int}/inspection/photos")]
@@ -64,12 +64,12 @@ public class AgentPickupsController(PickupAssignmentService assignments, Inspect
     public async Task<ActionResult<InspectionDto>> AddPhoto(int id, [FromForm] string kind, [FromForm] IFormFile file, CancellationToken ct)
     {
         if (!Enum.TryParse<EvidenceKind>(kind, true, out var k)) throw ApiException.Validation("kind", "Unknown photo type.");
-        return Ok(await inspections.AddPhotoAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), k, file, showPrice: false, ct));
+        return Ok(await inspections.AddPhotoAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), k, file, showPrice: await inspections.AgentCanBuyAsync(ct), ct));
     }
 
     [HttpDelete("api/agent/pickups/{id:int}/inspection/photos/{photoId:int}")]
     public async Task<ActionResult<InspectionDto>> DeletePhoto(int id, int photoId, CancellationToken ct) =>
-        Ok(await inspections.DeletePhotoAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), photoId, showPrice: false, ct));
+        Ok(await inspections.DeletePhotoAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), photoId, showPrice: await inspections.AgentCanBuyAsync(ct), ct));
 
     [HttpGet("api/agent/pickups/{id:int}/inspection/photos/{photoId:int}")]
     public async Task<IActionResult> Photo(int id, int photoId, CancellationToken ct)
@@ -81,7 +81,29 @@ public class AgentPickupsController(PickupAssignmentService assignments, Inspect
 
     [HttpPut("api/agent/pickups/{id:int}/inspection/identity")]
     public async Task<ActionResult<InspectionDto>> SaveIdentity(int id, [FromBody] SaveIdentityRequest body, CancellationToken ct) =>
-        Ok(await inspections.SaveIdentityAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), body, showPrice: false, ct));
+        Ok(await inspections.SaveIdentityAsync(await assignments.RequestIdForAgentAsync(id, User.AdminId(), ct), User.AdminId(), body, showPrice: await inspections.AgentCanBuyAsync(ct), ct));
+
+    // ----- buying the phone at the door: offer, customer accepts, payment, complete, bill (when the owner allows it) -----
+    [HttpGet("api/agent/pickups/{id:int}/sale")]
+    public async Task<ActionResult<AgentSaleDto>> Sale(int id, CancellationToken ct) => Ok(await sales.GetAsync(id, User.AdminId(), ct));
+
+    [HttpPut("api/agent/pickups/{id:int}/sale/offer")]
+    public async Task<ActionResult<AgentSaleDto>> SaleOffer(int id, [FromBody] SetOfferRequest body, CancellationToken ct) => Ok(await sales.SetOfferAsync(id, User.AdminId(), body, ct));
+
+    [HttpPut("api/agent/pickups/{id:int}/sale/status")]
+    public async Task<ActionResult<AgentSaleDto>> SaleStatus(int id, [FromBody] ChangeStatusRequest body, CancellationToken ct) => Ok(await sales.SetStatusAsync(id, User.AdminId(), body, ct));
+
+    [HttpPost("api/agent/pickups/{id:int}/sale/payments")]
+    public async Task<ActionResult<AgentSaleDto>> SalePayment(int id, [FromBody] AddPaymentRequest body, CancellationToken ct) => Ok(await sales.AddPaymentAsync(id, User.AdminId(), body, ct));
+
+    [HttpPost("api/agent/pickups/{id:int}/sale/reopen")]
+    public async Task<ActionResult<AgentSaleDto>> SaleReopen(int id, [FromBody] ReopenRequest body, CancellationToken ct) => Ok(await sales.ReopenAsync(id, User.AdminId(), body.Reason, ct));
+
+    [HttpPost("api/agent/pickups/{id:int}/close")]
+    public async Task<ActionResult<PickupInfoDto>> ClosePickup(int id, [FromBody] AgentCompleteRequest body, CancellationToken ct) => Ok(await sales.ClosePickupAsync(id, User.AdminId(), body.Note, ct));
+
+    [HttpPost("api/agent/pickups/{id:int}/sale/bill")]
+    public async Task<ActionResult<AgentSaleDto>> SaleBill(int id, [FromBody] SendInvoiceRequest body, CancellationToken ct) => Ok(await sales.SendBillAsync(id, User.AdminId(), body.Email, ct));
 }
 
 /// <summary>The owner's view of the inspection (with the recalculated price).</summary>
@@ -100,7 +122,6 @@ public class AdminInspectionController(InspectionService inspections) : Controll
 
     [HttpPost("api/admin/buyback-requests/{id:int}/inspection/photos")]
     [RequestSizeLimit(7_000_000)]
-    [Consumes("multipart/form-data")]
     public async Task<ActionResult<InspectionDto>> AddPhoto(int id, [FromForm] string kind, [FromForm] IFormFile file, CancellationToken ct)
     {
         if (!Enum.TryParse<EvidenceKind>(kind, true, out var k)) throw ApiException.Validation("kind", "Unknown photo type.");

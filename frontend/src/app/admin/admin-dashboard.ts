@@ -20,6 +20,14 @@ interface Tile { label: string; value: number; status: RequestStatus | null; lin
       @case ('error') { <app-state-view kind="error" [message]="error()" (retry)="load()" /> }
       @default {
         @if (data(); as d) {
+          <section class="todo" aria-label="Waiting for you">
+            <h2>Waiting for you</h2>
+            @if (d.counts.new) { <a class="todo__item" routerLink="/admin/requests" [queryParams]="{ status: 'New' }"><b>{{ d.counts.new }}</b> new to review</a> }
+            @if (d.counts.pendingPickups) { <a class="todo__item" routerLink="/admin/logistics/pickups" [queryParams]="{ status: 'Requested' }"><b>{{ d.counts.pendingPickups }}</b> to confirm for pickup</a> }
+            @if (d.counts.accepted) { <a class="todo__item" routerLink="/admin/requests" [queryParams]="{ status: 'Accepted' }"><b>{{ d.counts.accepted }}</b> accepted, to pay and complete</a> }
+            @if (!d.counts.new && !d.counts.pendingPickups && !d.counts.accepted) { <p class="muted">You are all caught up.</p> }
+          </section>
+          <h2>All numbers</h2>
           <div class="tiles">
             @for (t of tiles(); track t.label) {
               <a class="tile card" [routerLink]="t.link ?? '/admin/requests'" [queryParams]="t.link ? { status: 'Requested' } : t.status ? { status: t.status } : {}">

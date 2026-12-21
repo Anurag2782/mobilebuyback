@@ -3,12 +3,36 @@
     "note": "string?"
   },
   "AgentPickup": {
+    "collectBlockedReason": "string?",
     "customerMobile": "string",
     "customerName": "string",
     "device": "string",
+    "inspectionDone": "boolean",
     "pickup": "object:PickupInfo",
     "reference": "string",
-    "requestId": "number"
+    "requestId": "number",
+    "requestStatus": "enum"
+  },
+  "AgentSale": {
+    "allowedStatuses": "array:enum",
+    "billEmailError": "string?",
+    "billEmailed": "boolean",
+    "billNumber": "string?",
+    "canBuy": "boolean",
+    "canReopen": "boolean",
+    "customerEmail": "string?",
+    "estimatedAmount": "number",
+    "finalOfferAmount": "number?",
+    "finalOfferReason": "string?",
+    "inspectedAmount": "number?",
+    "inspectionCompleted": "boolean",
+    "maxOffer": "number?",
+    "payments": "array:object:PaymentInfo",
+    "reference": "string",
+    "reopenUntil": "string?",
+    "requestId": "number",
+    "status": "enum",
+    "totalPaid": "number"
   },
   "AnswerChange": {
     "at": "string",
@@ -102,6 +126,15 @@
     "releaseYear": "number?",
     "slug": "string",
     "variantCount": "number"
+  },
+  "EmailTestResult": {
+    "configured": "boolean",
+    "error": "string?",
+    "host": "string",
+    "port": "number",
+    "publicBaseUrl": "string?",
+    "sent": "boolean",
+    "useSsl": "boolean"
   },
   "EvidencePhoto": {
     "at": "string",
@@ -199,6 +232,9 @@
     "text": "string"
   },
   "InspectionRequirements": {
+    "agentCanBuy": "boolean",
+    "agentMaxOffer": "number?",
+    "agentReopenHours": "number",
     "idNumberRequired": "boolean",
     "idPhotoRequired": "boolean",
     "idTypeRequired": "boolean",
@@ -512,8 +548,12 @@
     "reference": "string",
     "status": "enum"
   },
+  "ReopenRequest": {
+    "reason": "string"
+  },
   "RequestDetail": {
     "allowedStatuses": "array:enum",
+    "canReopen": "boolean",
     "city": "string",
     "consentAcceptedAt": "string",
     "consentVersion": "string",
@@ -527,6 +567,7 @@
     "finalOfferReason": "string?",
     "history": "array:object:HistoryEntry",
     "id": "number",
+    "inspectedAmount": "number?",
     "internalNotes": "string?",
     "payments": "array:object:PaymentInfo",
     "photos": "array:object:PhotoInfo",
@@ -575,6 +616,9 @@
     "reason": "string?"
   },
   "SaveInspectionSettings": {
+    "agentCanBuy": "boolean",
+    "agentMaxOffer": "number?",
+    "agentReopenHours": "number",
     "idNumberRequired": "boolean",
     "idPhotoRequired": "boolean",
     "idTypeRequired": "boolean",
@@ -644,6 +688,9 @@
   },
   "SendInvoice": {
     "email": "string?"
+  },
+  "SendTestEmail": {
+    "to": "string"
   },
   "SetVisibility": {
     "visible": "boolean"

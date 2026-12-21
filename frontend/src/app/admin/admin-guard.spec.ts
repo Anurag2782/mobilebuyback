@@ -9,13 +9,13 @@ describe('adminGuard', () => {
   const run = () => TestBed.runInInjectionContext(() => adminGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
   beforeEach(() => { sessionStorage.clear(); TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] }); });
 
-  it('lets a logged-in admin through', () => {
+  it('lets a logged-in admin through', async () => {
     TestBed.inject(AdminAuth).session.set({ token: 't', expiresAtUtc: new Date(Date.now() + 60_000).toISOString(), email: 'a', displayName: 'A', role: 'Admin' as const });
-    expect(run()).toBe(true);
+    expect(await run()).toBe(true);
   });
 
-  it('redirects visitors without a valid token to the login page', () => {
-    const result = run();
+  it('redirects visitors without a valid token to the login page', async () => {
+    const result = await run();
     expect(result instanceof UrlTree).toBe(true);
     expect(String(result)).toBe('/admin/login');
   });

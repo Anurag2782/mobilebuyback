@@ -17,12 +17,27 @@ public static class AssignmentRules
         return errors;
     }
 
-    /// <summary>An agent may only finish their OWN pickup, and only once the owner has confirmed it.</summary>
+    /// <summary>An agent may only finish their OWN pickup. Being given the pickup is the owner's go-ahead: the agent need not wait for a separate confirmation.</summary>
     public static List<string> ValidateAgentComplete(PickupStatus pickup)
     {
         var errors = new List<string>();
-        if (pickup == PickupStatus.Requested) errors.Add("The owner has not confirmed this pickup yet.");
-        else if (pickup != PickupStatus.Confirmed) errors.Add($"This pickup is already {pickup.ToString().ToLowerInvariant()}.");
+        if (pickup is not (PickupStatus.Requested or PickupStatus.Confirmed)) errors.Add($"This pickup is already {pickup.ToString().ToLowerInvariant()}.");
+        return errors;
+    }
+
+    /// <summary>
+    /// May the agent mark the phone as collected NOW? Never when the customer declined, never before the inspection is complete,
+    /// and when agents buy phones, only once the customer has agreed to the offer.
+    /// </summary>
+    public static List<string> ValidateCollect(PickupStatus pickup, RequestStatus request, bool inspectionDone, bool agentCanBuy)
+    {
+        var errors = ValidateAgentComplete(pickup);
+        if (errors.Count > 0) return errors;
+        if (request is RequestStatus.Rejected or RequestStatus.Cancelled)
+            return new List<string> { $"The customer declined (the request is {request.ToString().ToLowerInvariant()}), so there is nothing to collect." };
+        if (!inspectionDone) errors.Add("Complete the inspection first: answers, phone photos and ID proof.");
+        if (agentCanBuy && request is not (RequestStatus.Accepted or RequestStatus.Completed))
+            errors.Add("Finish the purchase first: make the offer and get the customer's agreement.");
         return errors;
     }
 

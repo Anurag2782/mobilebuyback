@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService, friendlyError } from '../core/api.service';
 import { InvoiceView } from '../core/api.models';
 import { InvoiceSheet } from '../shared/invoice-sheet';
+import { printBill } from '../shared/print';
 import { StateView } from '../shared/state-view';
 
 /** The customer's bill. Opened from the private link in the email (/bill/:token) or from the tracking page (/bill?reference=…&mobile=…). */
@@ -53,5 +54,5 @@ export class Bill implements OnInit {
     });
   }
 
-  protected print(): void { window.print(); }
+  protected print(): void { printBill(); }
 }

@@ -5,7 +5,7 @@ import { PaymentPanel } from './admin-payment-panel';
 import { RequestDetail } from './admin.models';
 
 const make = (o: Partial<RequestDetail> = {}): RequestDetail => ({
-  id: 7, reference: 'MB-1', status: 'Accepted', customerName: 'A', customerMobile: '9876543210', customerEmail: null, city: 'Agra', createdAt: '', consentAcceptedAt: '', consentVersion: 'v1',
+  id: 7, reference: 'MB-1', status: 'Accepted', customerName: 'A', customerMobile: '9876543210', customerEmail: null, inspectedAmount: null, canReopen: false, city: 'Agra', createdAt: '', consentAcceptedAt: '', consentVersion: 'v1',
   estimatedAmount: 16160, finalOfferAmount: 15000, finalOfferReason: null, finalOfferAt: null, internalNotes: null,
   quote: {} as RequestDetail['quote'], photos: [], history: [], payments: [], totalPaid: 0, allowedStatuses: ['Completed', 'Cancelled'], pickup: null, ...o,
 });

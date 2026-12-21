@@ -26,6 +26,14 @@ import { InspectionRequirements } from './management.models';
             <label class="field"><span class="field__label">At most</span><input class="input" type="number" min="1" max="12" formControlName="maxPhonePhotos" /></label>
           </div>
 
+          <h3>Pickup agents buying the phone</h3>
+          <label class="check"><input type="checkbox" formControlName="agentCanBuy" /> <span>Agents can make the offer, take the payment and complete the purchase at the door <span class="muted small">(they then also see prices)</span></span></label>
+          <label class="field"><span class="field__label">The most an agent may offer on their own (₹, leave empty for no limit)</span>
+            <input class="input" type="number" inputmode="decimal" min="0" step="1" formControlName="agentMaxOffer" /></label>
+
+          <label class="field"><span class="field__label">If the customer says no by mistake, an agent can reopen the offer for this many hours (0 = agents cannot; you can always reopen)</span>
+            <input class="input" type="number" inputmode="numeric" min="0" max="720" step="1" formControlName="agentReopenHours" /></label>
+
           <h3>ID proof of the seller</h3>
           <label class="check"><input type="checkbox" formControlName="idTypeRequired" /> <span>ID type is required</span></label>
           <label class="check"><input type="checkbox" formControlName="idNumberRequired" /> <span>ID number is required <span class="muted small">(needs the ID type too)</span></span></label>
@@ -58,6 +66,9 @@ export class AdminInspectionSettings implements OnInit {
     idPhotoRequired: new FormControl(true, { nonNullable: true }),
     maxIdPhotos: new FormControl(2, { nonNullable: true, validators: [Validators.min(1), Validators.max(4)] }),
     idTypesText: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    agentCanBuy: new FormControl(true, { nonNullable: true }),
+    agentMaxOffer: new FormControl<number | null>(null),
+    agentReopenHours: new FormControl(24, { nonNullable: true, validators: [Validators.min(0), Validators.max(720)] }),
   });
 
   ngOnInit(): void { this.load(); }
@@ -71,6 +82,7 @@ export class AdminInspectionSettings implements OnInit {
     this.form.setValue({
       phonePhotosRequired: r.phonePhotosRequired, minPhonePhotos: r.minPhonePhotos, maxPhonePhotos: r.maxPhonePhotos,
       idTypeRequired: r.idTypeRequired, idNumberRequired: r.idNumberRequired, idPhotoRequired: r.idPhotoRequired, maxIdPhotos: r.maxIdPhotos, idTypesText: r.idTypes.join('\n'),
+      agentCanBuy: r.agentCanBuy, agentMaxOffer: r.agentMaxOffer, agentReopenHours: r.agentReopenHours,
     });
   }
 
@@ -82,6 +94,7 @@ export class AdminInspectionSettings implements OnInit {
       phonePhotosRequired: v.phonePhotosRequired, minPhonePhotos: v.minPhonePhotos, maxPhonePhotos: v.maxPhonePhotos,
       idTypeRequired: v.idTypeRequired, idNumberRequired: v.idNumberRequired, idPhotoRequired: v.idPhotoRequired, maxIdPhotos: v.maxIdPhotos,
       idTypes: v.idTypesText.split('\n').map(t => t.trim()).filter(t => t.length > 0),
+      agentReopenHours: Number(v.agentReopenHours), agentCanBuy: v.agentCanBuy, agentMaxOffer: v.agentMaxOffer === null || String(v.agentMaxOffer) === '' ? null : Number(v.agentMaxOffer),
     }).subscribe({
       next: r => { this.busy.set(false); this.fill(r); this.failed.set(false); this.message.set('Saved. It applies to inspections from now on.'); },
       error: e => { this.busy.set(false); this.failed.set(true); this.message.set(friendlyError(e)); },

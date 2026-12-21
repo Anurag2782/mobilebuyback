@@ -5,8 +5,10 @@ import { filter, map } from 'rxjs';
 import { SITE } from './core/site-config';
 import { Icon } from './shared/icon';
 
+import { ThemeToggle } from './shared/theme-toggle';
+
 @Component({
-  imports: [RouterOutlet, RouterLink, Icon],
+  imports: [ThemeToggle, RouterOutlet, RouterLink, Icon],
   selector: 'app-root',
   template: `
     <a class="skip" href="#main">Skip to content</a>
@@ -21,6 +23,7 @@ import { Icon } from './shared/icon';
           <a routerLink="/terms">Terms</a>
           <a routerLink="/sell" class="btn btn--primary btn--sm">Sell a phone</a>
         </nav>
+        <app-theme-toggle />
         <button class="burger" type="button" (click)="menu.set(!menu())" [attr.aria-expanded]="menu()" aria-label="Menu"><app-icon [name]="menu() ? 'close' : 'menu'" [size]="24" /></button>
       </div>
       @if (menu()) {

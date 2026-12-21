@@ -119,6 +119,9 @@ public class PickupService(AppDbContext db, TimeProvider time)
         else if (req.Status == PickupStatus.Completed)
         {
             // Credit the agent who was assigned (they went to the customer); with nobody assigned, credit whoever clicked.
+            if (b.BuybackRequest!.Status is RequestStatus.Rejected or RequestStatus.Cancelled)
+                throw new ApiException(409, "Action not allowed", "This pickup change is not allowed.", new Dictionary<string, string[]>
+                    { ["pickup"] = new[] { $"The request is {b.BuybackRequest.Status.ToString().ToLowerInvariant()}, so the phone cannot be marked collected. Reopen the request first if this was a mistake." } });
             var actor = await db.AdminUsers.AsNoTracking().Where(a => a.Id == adminId).Select(a => a.DisplayName).FirstOrDefaultAsync(ct) ?? "Admin";
             PickupCompletion.Complete(b, adminId, actor, time.GetUtcNow().UtcDateTime);
             history = $"Pickup completed (phone collected by {b.CollectedByName})";

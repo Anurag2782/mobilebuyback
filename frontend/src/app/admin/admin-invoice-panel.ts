@@ -4,6 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { friendlyError } from '../core/api.service';
 import { InrPipe } from '../shared/inr.pipe';
 import { InvoiceSheet } from '../shared/invoice-sheet';
+import { printBill } from '../shared/print';
 import { AdminManagementApi } from './admin-management-api';
 import { InvoiceAdmin } from './management.models';
 
@@ -86,5 +87,5 @@ export class InvoicePanel implements OnInit {
     });
   }
 
-  protected print(): void { window.print(); }
+  protected print(): void { printBill(); }
 }

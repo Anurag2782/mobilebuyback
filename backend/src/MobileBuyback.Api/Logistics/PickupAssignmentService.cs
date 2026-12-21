@@ -60,7 +60,7 @@ public class PickupAssignmentService(AppDbContext db, TimeProvider time)
 
     // ---------------- agent (sees ONLY their own pickups) ----------------
     private record Row(PickupBooking B, int RequestId, string Reference, string CustomerName, string CustomerMobile,
-        string Brand, string Model, int RamGb, int StorageGb);
+        string Brand, string Model, int RamGb, int StorageGb, RequestStatus Status, bool InspectionDone);
 
     /// <summary>"open" = assigned to me and not finished; "done" = the 30 most recent I collected.</summary>
     public async Task<IReadOnlyList<AgentPickupDto>> ListForAgentAsync(int agentId, bool done, CancellationToken ct)
@@ -71,16 +71,19 @@ public class PickupAssignmentService(AppDbContext db, TimeProvider time)
             : q.Where(b => b.AssignedAgentId == agentId && (b.Status == PickupStatus.Requested || b.Status == PickupStatus.Confirmed))
                 .OrderBy(b => b.ConfirmedDate ?? b.PreferredDate).ThenBy(b => b.ConfirmedSlot ?? b.PreferredSlot).ThenBy(b => b.Id);
         var rows = await q.Select(b => new Row(b, b.BuybackRequestId, b.BuybackRequest!.Reference, b.BuybackRequest.CustomerName, b.BuybackRequest.CustomerMobile,
-            b.BuybackRequest.QuoteSnapshot!.BrandName, b.BuybackRequest.QuoteSnapshot.ModelName, b.BuybackRequest.QuoteSnapshot.RamGb, b.BuybackRequest.QuoteSnapshot.StorageGb)).ToListAsync(ct);
+            b.BuybackRequest.QuoteSnapshot!.BrandName, b.BuybackRequest.QuoteSnapshot.ModelName, b.BuybackRequest.QuoteSnapshot.RamGb, b.BuybackRequest.QuoteSnapshot.StorageGb,
+            b.BuybackRequest.Status, b.BuybackRequest.InspectionCompletedAt != null)).ToListAsync(ct);
+        var canBuy = (await db.InspectionSettings.AsNoTracking().Select(x => (bool?)x.AgentCanBuy).FirstOrDefaultAsync(ct)) ?? true;
         return rows.Select(r => new AgentPickupDto(PickupService.ToInfo(r.B), r.RequestId, r.Reference, r.CustomerName, r.CustomerMobile,
-            $"{r.Brand} {r.Model} {r.RamGb}/{r.StorageGb}GB")).ToList();
+            $"{r.Brand} {r.Model} {r.RamGb}/{r.StorageGb}GB", r.Status, r.InspectionDone,
+            r.B.Status is PickupStatus.Requested or PickupStatus.Confirmed ? AssignmentRules.ValidateCollect(r.B.Status, r.Status, r.InspectionDone, canBuy).FirstOrDefault() : null)).ToList();
     }
 
     /// <summary>The request behind one of THIS agent's own pickups (for the inspection screen). Anything else is a 404.</summary>
     public async Task<int> RequestIdForAgentAsync(int pickupId, int agentId, CancellationToken ct)
     {
         var id = await db.PickupBookings.AsNoTracking()
-            .Where(b => b.Id == pickupId && b.AssignedAgentId == agentId && (b.Status == PickupStatus.Confirmed || b.Status == PickupStatus.Completed))
+            .Where(b => b.Id == pickupId && b.AssignedAgentId == agentId && (b.Status == PickupStatus.Requested || b.Status == PickupStatus.Confirmed || b.Status == PickupStatus.Completed))
             .Select(b => (int?)b.BuybackRequestId).FirstOrDefaultAsync(ct);
         return id ?? throw ApiException.NotFound("Pickup");
     }
@@ -91,7 +94,8 @@ public class PickupAssignmentService(AppDbContext db, TimeProvider time)
             .FirstOrDefaultAsync(x => x.Id == pickupId, ct);
         // Same 404 whether it does not exist or belongs to someone else, so an agent cannot probe other agents' pickups.
         if (b is null || b.AssignedAgentId != agentId) throw ApiException.NotFound("Pickup");
-        var problems = AssignmentRules.ValidateAgentComplete(b.Status);
+        var canBuy = (await db.InspectionSettings.AsNoTracking().Select(x => (bool?)x.AgentCanBuy).FirstOrDefaultAsync(ct)) ?? true;
+        var problems = AssignmentRules.ValidateCollect(b.Status, b.BuybackRequest!.Status, b.BuybackRequest.InspectionCompletedAt is not null, canBuy);
         if (problems.Count > 0) throw Refused(problems);
 
         var note = string.IsNullOrWhiteSpace(rawNote) ? null : rawNote.Trim();

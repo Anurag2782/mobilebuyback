@@ -7,6 +7,8 @@ import { StateView } from '../shared/state-view';
 import { AdminAuth } from './admin-auth';
 import { AdminManagementApi } from './admin-management-api';
 import { AgentPickup } from './management.models';
+import { AgentSalePanel } from './agent-sale-panel';
+import { InspectionPanel } from './inspection-panel';
 
 /**
  * A pickup agent's own page, built for a phone: only the pickups given to this agent, big Call / Maps buttons,
@@ -14,7 +16,7 @@ import { AgentPickup } from './management.models';
  */
 @Component({
   selector: 'app-agent-pickups',
-  imports: [FormsModule, StateView, DatePipe],
+  imports: [FormsModule, StateView, DatePipe, InspectionPanel, AgentSalePanel],
   template: `
     <h1>My pickups</h1>
     <p class="muted">Hello {{ name() }}. These are the phones you have to collect.</p>
@@ -34,7 +36,7 @@ import { AgentPickup } from './management.models';
         @for (x of items(); track x.pickup.id) {
           <article class="card agent-card">
             <div class="agent-card__top">
-              <span [class]="'badge ' + cls(x.pickup.status)">{{ x.pickup.status === 'Requested' ? 'Waiting for owner to confirm' : x.pickup.status }}</span>
+              <span [class]="'badge ' + cls(x.pickup.status)">{{ x.pickup.status === 'Requested' ? 'New: given to you' : x.pickup.status }}</span>
               <strong>{{ when(x) }}</strong>
             </div>
             <h2>{{ x.customerName }}</h2>
@@ -46,8 +48,22 @@ import { AgentPickup } from './management.models';
             </div>
             @if (x.pickup.adminNote) { <p class="muted small">Owner's note: {{ x.pickup.adminNote }}</p> }
 
-            @if (x.pickup.status === 'Confirmed') {
-              @if (confirming() === x.pickup.id) {
+            @if (x.pickup.status === 'Requested' || x.pickup.status === 'Confirmed' || x.pickup.status === 'Completed') {
+              <details class="insp-box" [open]="inspOpen() === x.pickup.id" (toggle)="toggleInsp(x.pickup.id, $any($event.target).open)">
+                <summary>1. Inspect the phone &amp; check the answers</summary>
+                @if (inspOpen() === x.pickup.id) { <app-inspection-panel mode="agent" [id]="x.pickup.id" /> }
+              </details>
+              <details class="insp-box" [open]="saleOpen() === x.pickup.id" (toggle)="toggleSale(x.pickup.id, $any($event.target).open)">
+                <summary>2. Buy the phone: offer, payment, bill</summary>
+                @if (saleOpen() === x.pickup.id) { <app-agent-sale-panel [pickupId]="x.pickup.id" /> }
+              </details>
+            }
+
+            @if (x.pickup.status === 'Requested' || x.pickup.status === 'Confirmed') {
+              @if (x.requestStatus === 'Rejected' || x.requestStatus === 'Cancelled') {
+                <div class="banner banner--warn" role="status"><strong>The customer said no.</strong> Nothing can be collected. If this was a mistake, open <em>2. Buy the phone</em> and reopen the offer. Otherwise close this pickup.</div>
+                <button class="btn btn--secondary btn--lg btn--block" type="button" [disabled]="busy()" (click)="close(x)">Close this pickup (nothing collected)</button>
+              } @else if (confirming() === x.pickup.id) {
                 <label class="field"><span class="field__label">Note (optional): IMEI, condition, anything the owner should know</span>
                   <textarea class="input" rows="2" maxlength="1000" [(ngModel)]="note" name="note"></textarea></label>
                 @if (message()) { <div class="banner banner--error" role="alert">{{ message() }}</div> }
@@ -56,7 +72,8 @@ import { AgentPickup } from './management.models';
                   <button class="btn btn--secondary" type="button" [disabled]="busy()" (click)="confirming.set(null)">Not yet</button>
                 </div>
               } @else {
-                <button class="btn btn--primary btn--lg btn--block" type="button" (click)="ask(x.pickup.id)">Mark phone collected</button>
+                <button class="btn btn--primary btn--lg btn--block" type="button" [disabled]="!!x.collectBlockedReason" (click)="ask(x.pickup.id)">Mark phone collected</button>
+                @if (x.collectBlockedReason) { <p class="small collect-why" role="status">Not yet: {{ x.collectBlockedReason }}</p> }
               }
             }
             @if (x.pickup.status === 'Completed') { <p class="muted small">Collected {{ x.pickup.collectedAt | date: 'dd MMM y, h:mm a' }}</p> }
@@ -74,6 +91,8 @@ export class AgentPickups implements OnInit {
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
   protected readonly error = signal('');
   protected readonly confirming = signal<number | null>(null);
+  protected readonly inspOpen = signal<number | null>(null);
+  protected readonly saleOpen = signal<number | null>(null);
   protected readonly busy = signal(false);
   protected readonly message = signal('');
   protected note = '';
@@ -91,6 +110,19 @@ export class AgentPickups implements OnInit {
     this.api.agentPickups(this.scope()).subscribe({
       next: r => { this.items.set(r); this.state.set('ready'); },
       error: e => { this.error.set(friendlyError(e)); this.state.set('error'); },
+    });
+  }
+
+  /** The inspection is only loaded when the agent opens it (one at a time), so the list stays fast on a phone. */
+  protected toggleInsp(id: number, open: boolean): void { if (open) this.inspOpen.set(id); else if (this.inspOpen() === id) this.inspOpen.set(null); }
+
+  protected toggleSale(id: number, open: boolean): void { if (open) this.saleOpen.set(id); else if (this.saleOpen() === id) this.saleOpen.set(null); }
+
+  protected close(x: AgentPickup): void {
+    this.busy.set(true); this.message.set('');
+    this.api.agentClosePickup(x.pickup.id, null).subscribe({
+      next: () => { this.busy.set(false); this.load(); },
+      error: e => { this.busy.set(false); this.message.set(friendlyError(e)); },
     });
   }
 

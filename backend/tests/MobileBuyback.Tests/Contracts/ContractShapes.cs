@@ -63,6 +63,9 @@ public static class ContractShapes
         [typeof(InspectionRequirementsDto)] = "InspectionRequirements", [typeof(EvidencePhotoDto)] = "EvidencePhoto", [typeof(InspectionEvidenceDto)] = "InspectionEvidence",
         [typeof(SaveIdentityRequest)] = "SaveIdentity", [typeof(SaveInspectionSettingsRequest)] = "SaveInspectionSettings",
 
+        [typeof(AgentSaleDto)] = "AgentSale", [typeof(SendTestEmailRequest)] = "SendTestEmail", [typeof(EmailTestResultDto)] = "EmailTestResult",
+        [typeof(ReopenRequest)] = "ReopenRequest",
+
     };
 
     public static SortedDictionary<string, SortedDictionary<string, string>> Build()

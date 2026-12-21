@@ -6,7 +6,7 @@ import { Inspection } from './management.models';
 
 const make = (o: Partial<Inspection> = {}): Inspection => ({
   requestId: 7, reference: 'MB-1', requestStatus: 'UnderReview', canEdit: true, missingRequired: [], completedAt: null, completedByName: null, changes: [], preview: null,
-  evidence: { requirements: { phonePhotosRequired: true, minPhonePhotos: 2, maxPhonePhotos: 8, idTypeRequired: true, idNumberRequired: true, idPhotoRequired: true, maxIdPhotos: 2, idTypes: ['Aadhaar', 'PAN', 'Other'] },
+  evidence: { requirements: { phonePhotosRequired: true, minPhonePhotos: 2, maxPhonePhotos: 8, idTypeRequired: true, idNumberRequired: true, idPhotoRequired: true, maxIdPhotos: 2, idTypes: ['Aadhaar', 'PAN', 'Other'], agentCanBuy: true, agentMaxOffer: null, agentReopenHours: 24 },
     phonePhotos: [], idPhotos: [], idType: null, idNumber: null, idRecordedByName: null, idRecordedAt: null },
   questions: [
     { id: 1, text: 'Screen?', helpText: null, selectionType: 'Single', isRequired: true, options: [{ id: 10, label: 'Perfect' }, { id: 11, label: 'Cracked' }],

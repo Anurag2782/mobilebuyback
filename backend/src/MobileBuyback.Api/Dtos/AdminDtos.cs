@@ -37,7 +37,7 @@ public record RequestDetailDto(
     decimal EstimatedAmount, decimal? FinalOfferAmount, string? FinalOfferReason, DateTime? FinalOfferAt,
     string? InternalNotes, SnapshotView Quote,
     IReadOnlyList<PhotoDto> Photos, IReadOnlyList<StatusHistoryDto> History, IReadOnlyList<PaymentDto> Payments,
-    decimal TotalPaid, IReadOnlyList<RequestStatus> AllowedStatuses, PickupInfoDto? Pickup, string? CustomerEmail);
+    decimal TotalPaid, IReadOnlyList<RequestStatus> AllowedStatuses, PickupInfoDto? Pickup, string? CustomerEmail, decimal? InspectedAmount, bool CanReopen);
 
 public class UpdateNotesRequest
 {
@@ -64,3 +64,5 @@ public class AddPaymentRequest
     public DateTime? PaidAt { get; set; }
     [MaxLength(1000)] public string? Notes { get; set; }
 }
+
+public class ReopenRequest { [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(500)] public string Reason { get; set; } = ""; }

@@ -38,7 +38,7 @@ export interface HistoryEntry { fromStatus: RequestStatus | null; toStatus: Requ
 export interface PaymentInfo { id: number; amount: number; method: PaymentMethod; paymentReference: string | null; paidAt: string; notes: string | null; }
 
 export interface RequestDetail {
-  id: number; reference: string; status: RequestStatus; customerName: string; customerMobile: string; customerEmail: string | null; city: string;
+  id: number; reference: string; status: RequestStatus; customerName: string; customerMobile: string; customerEmail: string | null; inspectedAmount: number | null; canReopen: boolean; city: string;
   createdAt: string; consentAcceptedAt: string; consentVersion: string;
   estimatedAmount: number; finalOfferAmount: number | null; finalOfferReason: string | null; finalOfferAt: string | null;
   internalNotes: string | null; quote: SnapshotView;

@@ -19,6 +19,7 @@ const OPEN: string[] = ['New', 'UnderReview', 'OfferMade'];
       <h2>Final offer</h2>
       <dl class="kv">
         <dt>Estimate shown to customer</dt><dd>{{ detail().estimatedAmount | inr }}</dd>
+        @if (detail().inspectedAmount !== null) { <dt>Inspected value</dt><dd><strong>{{ detail().inspectedAmount | inr }}</strong> <span class="muted small">(recalculated from the answers checked at inspection)</span></dd> }
         <dt>Current final offer</dt><dd>{{ detail().finalOfferAmount | inr }}</dd>
       </dl>
       @if (!canOffer()) {
@@ -30,9 +31,9 @@ const OPEN: string[] = ['New', 'UnderReview', 'OfferMade'];
             @if (shown('amount')) { <span class="field__error" role="alert">Enter an amount above zero with at most 2 decimals.</span> }
           </label>
           <label class="field"><span class="field__label">
-            Reason for the difference @if (differs()) { <strong>(required: the offer is not equal to the estimate)</strong> } @else { <span class="muted">(optional)</span> }</span>
+            Reason for the difference @if (differs()) { <strong>(required: the offer is not equal to the {{ basis() }})</strong> } @else { <span class="muted">(optional)</span> }</span>
             <textarea class="input" rows="3" maxlength="1000" formControlName="reason" placeholder="e.g. Battery health lower than described"></textarea>
-            @if (submitted() && form.errors?.['reasonRequired']) { <span class="field__error" role="alert">Please explain why the offer is different from the estimate.</span> }
+            @if (submitted() && form.errors?.['reasonRequired']) { <span class="field__error" role="alert">Please explain why the offer is different from the {{ basis() }}.</span> }
           </label>
           @if (message()) { <div [class]="'banner ' + (failed() ? 'banner--error' : 'banner--success')" role="status">{{ message() }}</div> }
           <button class="btn btn--primary" type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : (detail().finalOfferAmount === null ? 'Make offer' : 'Update offer') }}</button>
@@ -56,24 +57,28 @@ export class OfferPanel {
   }, { validators: (g: AbstractControl) => this.reasonCheck(g) });
 
   constructor() {
-    // Start from the saved offer, or from the estimate if no offer exists yet.
+    // Start from the saved offer, else the inspected value, else the estimate. The inspected value (when there is one) is what an offer is compared with.
     effect(() => {
       const d = this.detail();
-      this.form.patchValue({ amount: d.finalOfferAmount ?? d.estimatedAmount, reason: d.finalOfferReason ?? '' }, { emitEvent: false });
+      this.form.patchValue({ amount: d.finalOfferAmount ?? d.inspectedAmount ?? d.estimatedAmount, reason: d.finalOfferReason ?? '' }, { emitEvent: false });
     });
   }
 
   protected canOffer(): boolean { return OPEN.includes(this.detail().status); }
 
+  /** The number an offer is compared with: the inspected value after inspection, otherwise the online estimate. */
+  private reference(): number { return this.detail().inspectedAmount ?? this.detail().estimatedAmount; }
+  protected basis(): string { return this.detail().inspectedAmount !== null ? 'inspected value' : 'estimate'; }
+
   protected differs(): boolean {
     const a = this.form.controls.amount.value;
-    return a !== null && Number(a) !== this.detail().estimatedAmount;
+    return a !== null && Number(a) !== this.reference();
   }
 
   private reasonCheck(g: AbstractControl): ValidationErrors | null {
     const amount = g.get('amount')?.value as number | null;
     const reason = ((g.get('reason')?.value ?? '') as string).trim();
-    return amount !== null && Number(amount) !== this.detail().estimatedAmount && !reason ? { reasonRequired: true } : null;
+    return amount !== null && Number(amount) !== this.reference() && !reason ? { reasonRequired: true } : null;
   }
 
   protected shown(name: 'amount'): boolean { const c = this.form.controls[name]; return c.invalid && (c.touched || this.submitted()); }

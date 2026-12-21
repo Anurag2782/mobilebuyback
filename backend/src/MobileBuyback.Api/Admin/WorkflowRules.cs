@@ -58,14 +58,15 @@ public static class OfferRules
 
     public static bool StatusAllows(RequestStatus s) => s is RequestStatus.New or RequestStatus.UnderReview or RequestStatus.OfferMade;
 
-    /// <summary>A reason is mandatory whenever the offer differs from the estimate the customer was shown.</summary>
-    public static List<string> Validate(decimal amount, decimal estimate, string? reason)
+    /// <summary>A reason is mandatory whenever the offer differs from the yardstick: the inspected value if the phone was inspected, otherwise the estimate the customer was shown.</summary>
+    /// <param name="basis">What the offer is compared with in the message: the online "estimate", or the "inspected value" once the phone was checked.</param>
+    public static List<string> Validate(decimal amount, decimal estimate, string? reason, string basis = "estimate")
     {
         var errors = new List<string>();
         if (amount <= 0) errors.Add("The offer must be more than zero. To decline the phone, set the status to Rejected instead.");
         else if (amount > MaxAmount) errors.Add("The offer is too large.");
         if (decimal.Round(amount, 2) != amount) errors.Add("The offer can have at most 2 decimal places.");
-        if (amount != estimate && string.IsNullOrWhiteSpace(reason)) errors.Add("Please explain why the offer is different from the estimate.");
+        if (amount != estimate && string.IsNullOrWhiteSpace(reason)) errors.Add($"Please explain why the offer is different from the {basis}.");
         if (reason is { Length: > 1000 }) errors.Add("The reason is too long (maximum 1000 characters).");
         return errors;
     }
@@ -99,4 +100,25 @@ public static class PaymentRules
         { Kind: DateTimeKind.Local } v => v.ToUniversalTime(),
         var v => DateTime.SpecifyKind(v!.Value, DateTimeKind.Utc),
     };
+}
+
+/// <summary>Reopening an offer that was rejected by mistake.</summary>
+public static class ReopenRules
+{
+    public static DateTime? Deadline(DateTime? rejectedAtUtc, int agentHours) =>
+        rejectedAtUtc is { } t && agentHours > 0 ? t.AddHours(agentHours) : null;
+
+    /// <summary>The owner may reopen a rejected request at any time. An agent only within the hours the owner allows (0 = never).</summary>
+    public static List<string> Validate(RequestStatus status, DateTime? rejectedAtUtc, DateTime nowUtc, bool isOwner, int agentHours, string? reason)
+    {
+        var errors = new List<string>();
+        if (status != RequestStatus.Rejected) { errors.Add("Only a rejected request can be reopened."); return errors; }
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length < 3) errors.Add("Write a short reason for reopening.");
+        if (!isOwner)
+        {
+            if (agentHours <= 0) errors.Add("The owner has not allowed agents to reopen a rejected offer. Please call the owner.");
+            else if (Deadline(rejectedAtUtc, agentHours) is { } d && nowUtc > d) errors.Add($"The time to reopen has passed ({agentHours} hours after the customer said no). Please call the owner.");
+        }
+        return errors;
+    }
 }

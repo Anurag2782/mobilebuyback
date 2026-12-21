@@ -61,6 +61,12 @@ public class InspectionSettings : BaseEntity
     public bool RequireIdNumber { get; set; } = true;
     public bool RequireIdPhoto { get; set; } = true;
     public int MaxIdPhotos { get; set; } = 2;
+    /// <summary>true: the pickup agent can also make the offer, take the payment and complete the purchase at the door.</summary>
+    public bool AgentCanBuy { get; set; } = true;
+    /// <summary>The most an agent may offer on their own (null = no limit). Above it the agent must call the owner.</summary>
+    public decimal? AgentMaxOffer { get; set; }
+    /// <summary>How long after "customer said no" an agent may reopen the offer (0 = agents cannot; the owner always can).</summary>
+    public int AgentReopenHours { get; set; } = 24;
     /// <summary>ID types the agent can choose, separated by "|".</summary>
     public string IdTypes { get; set; } = "Aadhaar|Driving licence|Voter ID|PAN|Passport|Other";
 }

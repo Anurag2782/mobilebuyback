@@ -73,6 +73,10 @@ public class AdminRequestsController(AdminRequestService requests, AdminWorkflow
     public async Task<ActionResult<RequestDetailDto>> SetOffer(int id, [FromBody] SetOfferRequest body, CancellationToken ct) =>
         Ok(await workflow.SetOfferAsync(id, User.AdminId(), body.Amount, body.Reason, ct));
 
+    /// <summary>Reopen a rejected request (the owner may always do this). It goes back to Under review.</summary>
+    [HttpPost("api/admin/buyback-requests/{id:int}/reopen")]
+    public async Task<ActionResult<RequestDetailDto>> Reopen(int id, [FromBody] ReopenRequest body, CancellationToken ct) => Ok(await workflow.ReopenAsync(id, User.AdminId(), true, body.Reason, ct));
+
     [HttpPut("api/admin/buyback-requests/{id:int}/status")]
     public async Task<ActionResult<RequestDetailDto>> ChangeStatus(int id, [FromBody] ChangeStatusRequest body, CancellationToken ct) =>
         Ok(await workflow.ChangeStatusAsync(id, User.AdminId(), body.Status, body.Note, ct));

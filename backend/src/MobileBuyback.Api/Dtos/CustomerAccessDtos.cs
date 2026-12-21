@@ -34,3 +34,8 @@ public class RecoverVerifyRequest
 public record RecoverStartResponse(string Message);
 public record RecoveredRequestDto(string Reference, string Device, RequestStatus Status, DateTime CreatedAt, bool HasBill);
 public record RecoverVerifyResponse(string Mobile, IReadOnlyList<RecoveredRequestDto> Requests);
+
+// ----- email check (owner) -----
+public class SendTestEmailRequest { [Required, MaxLength(200)] public string To { get; set; } = ""; }
+/// <summary>Never contains the password.</summary>
+public record EmailTestResultDto(bool Configured, bool Sent, string? Error, string Host, int Port, bool UseSsl, string? PublicBaseUrl);

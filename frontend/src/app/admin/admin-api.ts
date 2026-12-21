@@ -35,6 +35,9 @@ export class AdminApi {
     return this.http.put<RequestDetail>(`${this.base}/buyback-requests/${id}/status`, { status, note });
   }
 
+  /** The owner may reopen a rejected request at any time (it goes back to Under review). */
+  reopen(id: number, reason: string): Observable<RequestDetail> { return this.http.post<RequestDetail>(`${this.base}/buyback-requests/${id}/reopen`, { reason }); }
+
   addPayment(id: number, payment: PaymentInput): Observable<RequestDetail> {
     return this.http.post<RequestDetail>(`${this.base}/buyback-requests/${id}/payments`, payment);
   }

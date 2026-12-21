@@ -30,6 +30,12 @@ import { statusClass, statusLabel } from './status';
             <span [class]="'badge ' + cls(r.status)">{{ label(r.status) }}</span>
           </div>
 
+          <div class="glance">
+            <div><strong>{{ r.customerName }}</strong><span>{{ r.quote.brandName }} {{ r.quote.modelName }}, estimate {{ r.quote.finalEstimate | inr }}</span></div>
+            <p>{{ nextStep(r.status) }}</p>
+            <a class="btn btn--primary" [href]="'tel:' + r.customerMobile">Call customer</a>
+          </div>
+
           <section class="card">
             <h2>Customer</h2>
             <dl class="kv">
@@ -117,6 +123,19 @@ import { statusClass, statusLabel } from './status';
   `,
 })
 export class AdminRequestDetail implements OnInit {
+  protected nextStep(status: string): string {
+    const steps: Record<string, string> = {
+      New: 'Next: review the details and contact the customer.',
+      UnderReview: 'Next: inspect the phone, then make the final offer.',
+      OfferMade: 'Next: record whether the customer accepts the offer.',
+      Accepted: 'Next: record the payment and complete the purchase.',
+      Completed: 'Purchase complete.',
+      Rejected: 'The customer declined. Reopen only if they change their mind.',
+      Cancelled: 'This request was cancelled.',
+    };
+    return steps[status] ?? '';
+  }
+
   readonly id = input.required<string>();
   private readonly api = inject(AdminApi);
   private readonly destroyRef = inject(DestroyRef);

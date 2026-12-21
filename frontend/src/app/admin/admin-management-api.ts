@@ -1,11 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { PickupInfo, Paged } from './admin.models';
+import { PaymentInput, PickupInfo, Paged, RequestStatus } from './admin.models';
 import { PickupStatus } from '../core/api.models';
 import {
   BrandAdmin, DeviceAdmin, OptionAdmin, PricingAudit, PricingRuleAdmin, PricingSettings, QuestionAdmin, SaveBrand, SaveDevice,
-  AgentComplete, AgentPickup, BrandVisibility, StarterPreview, EvidenceKind, Inspection, InspectionRequirements, InvoiceAdmin, SaveIdentity, SaveInspection, SaveInspectionSettings, AssignPickup, CreateAgent, PickupAssignment, Staff, UpdateAgent,
+  AgentComplete, AgentPickup, AgentSale, BrandVisibility, EmailTestResult, StarterPreview, EvidenceKind, Inspection, InspectionRequirements, InvoiceAdmin, SaveIdentity, SaveInspection, SaveInspectionSettings, AssignPickup, CreateAgent, PickupAssignment, Staff, UpdateAgent,
   ImportApply, ImportPreview, PickupListItem, PickupSettings, PincodeAdmin, PincodeImportResult, SavePickupSettings, SavePincode, UpdatePickup,
   SaveOption, SavePricingRule, SavePricingSettings, SaveQuestion, SaveVariant, VariantAdmin,
 } from './management.models';
@@ -105,6 +105,18 @@ export class AdminManagementApi {
   saveIdentity(mode: 'admin' | 'agent', id: number, b: SaveIdentity): Observable<Inspection> { return this.http.put<Inspection>(this.inspectionUrl(mode, id) + '/identity', b); }
   inspectionSettings(): Observable<InspectionRequirements> { return this.http.get<InspectionRequirements>(`${this.base}/inspection-settings`); }
   saveInspectionSettings(b: SaveInspectionSettings): Observable<InspectionRequirements> { return this.http.put<InspectionRequirements>(`${this.base}/inspection-settings`, b); }
+
+  // ----- the agent buys the phone at the door (only the agent's own pickup) -----
+  agentSale(id: number): Observable<AgentSale> { return this.http.get<AgentSale>(`/api/agent/pickups/${id}/sale`); }
+  agentSaleOffer(id: number, amount: number, reason: string | null): Observable<AgentSale> { return this.http.put<AgentSale>(`/api/agent/pickups/${id}/sale/offer`, { amount, reason }); }
+  agentSaleStatus(id: number, status: RequestStatus, note: string | null): Observable<AgentSale> { return this.http.put<AgentSale>(`/api/agent/pickups/${id}/sale/status`, { status, note }); }
+  agentSalePayment(id: number, b: PaymentInput): Observable<AgentSale> { return this.http.post<AgentSale>(`/api/agent/pickups/${id}/sale/payments`, b); }
+  agentSaleReopen(id: number, reason: string): Observable<AgentSale> { return this.http.post<AgentSale>(`/api/agent/pickups/${id}/sale/reopen`, { reason }); }
+  agentClosePickup(id: number, note: string | null): Observable<PickupInfo> { return this.http.post<PickupInfo>(`/api/agent/pickups/${id}/close`, { note }); }
+  agentSaleBill(id: number, email: string | null): Observable<AgentSale> { return this.http.post<AgentSale>(`/api/agent/pickups/${id}/sale/bill`, { email }); }
+
+  // ----- email check -----
+  sendTestEmail(to: string): Observable<EmailTestResult> { return this.http.post<EmailTestResult>(`${this.base}/email/test`, { to }); }
 
   // ----- bill -----
   invoice(requestId: number): Observable<InvoiceAdmin> { return this.http.get<InvoiceAdmin>(`${this.base}/buyback-requests/${requestId}/invoice`); }

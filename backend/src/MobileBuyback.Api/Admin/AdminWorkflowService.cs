@@ -34,11 +34,17 @@ public class AdminWorkflowService(AppDbContext db, AdminRequestService requests,
             throw Refused("status", new[] { $"A final offer cannot be changed while the request is {r.Status}." });
         if (inspection.Value.RequiredBeforeOffer && r.InspectionCompletedAt is null)
             throw Refused("inspection", new[] { "Complete the phone inspection (every mandatory question answered) before making a final offer." });
-        var problems = OfferRules.Validate(amount, r.EstimatedAmount, reason);
+        // After inspection the recalculated value is the yardstick; before it, the estimate the customer saw.
+        var inspected = r.InspectedAmount;
+        var yardstick = inspected ?? r.EstimatedAmount;
+        var problems = OfferRules.Validate(amount, yardstick, reason, inspected is null ? "estimate" : "inspected value");
         if (problems.Count > 0) throw ApiException.Validation("offer", problems.ToArray());
 
         var now = time.GetUtcNow().UtcDateTime;
         var cleanReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        // An offer equal to the inspected value needs no typing, but the customer should see why it differs from the online estimate.
+        if (cleanReason is null && inspected is { } iv && amount == iv && iv != r.EstimatedAmount)
+            cleanReason = "Recalculated after the phone was checked at inspection.";
         var from = r.Status;
         var wasUpdate = r.FinalOfferAmount is not null;
 
@@ -50,7 +56,7 @@ public class AdminWorkflowService(AppDbContext db, AdminRequestService requests,
         r.StatusHistory.Add(new RequestStatusHistory
         {
             FromStatus = from, ToStatus = RequestStatus.OfferMade, ChangedByAdminId = adminId,
-            Note = $"{(wasUpdate ? "Final offer updated to" : "Final offer made:")} {Rs(amount)} (estimate was {Rs(r.EstimatedAmount)})"
+            Note = $"{(wasUpdate ? "Final offer updated to" : "Final offer made:")} {Rs(amount)} (estimate was {Rs(r.EstimatedAmount)}" + (inspected is null ? ")" : $", inspected value {Rs(inspected.Value)})")
                    + (cleanReason is null ? "" : $". Reason: {cleanReason}")
         });
         await db.SaveChangesAsync(ct);
@@ -104,6 +110,26 @@ public class AdminWorkflowService(AppDbContext db, AdminRequestService requests,
             FromStatus = r.Status, ToStatus = r.Status, ChangedByAdminId = adminId,
             Note = $"Payment recorded: {Rs(body.Amount)} by {body.Method}" + (reference is null ? "" : $" (ref {reference})")
         });
+        await db.SaveChangesAsync(ct);
+        return await requests.GetAsync(id, ct);
+    }
+
+    /// <summary>
+    /// Reopens a request whose offer was rejected (for example by mistake). The owner can do it at any time; an agent only within the hours the owner
+    /// allows (Inspection requirements). The request goes back to Under review so the offer can be changed; everything is recorded in the history.
+    /// </summary>
+    public async Task<RequestDetailDto> ReopenAsync(int id, int adminId, bool isOwner, string? reason, CancellationToken ct)
+    {
+        var r = await db.BuybackRequests.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw ApiException.NotFound("Request");
+        var hours = (await db.InspectionSettings.AsNoTracking().Select(x => (int?)x.AgentReopenHours).FirstOrDefaultAsync(ct)) ?? 24;
+        var rejectedAt = await db.RequestStatusHistory.Where(h => h.BuybackRequestId == id && h.ToStatus == RequestStatus.Rejected).MaxAsync(h => (DateTime?)h.CreatedAt, ct);
+        var problems = ReopenRules.Validate(r.Status, rejectedAt, time.GetUtcNow().UtcDateTime, isOwner, hours, reason);
+        if (problems.Count > 0) throw Refused("status", problems);
+
+        var name = await db.AdminUsers.AsNoTracking().Where(a => a.Id == adminId).Select(a => a.DisplayName).FirstOrDefaultAsync(ct) ?? "Staff";
+        r.Status = RequestStatus.UnderReview;
+        var note = $"Reopened by {name} ({(isOwner ? "owner" : "pickup agent")}): {reason!.Trim()}";
+        r.StatusHistory.Add(new RequestStatusHistory { FromStatus = RequestStatus.Rejected, ToStatus = RequestStatus.UnderReview, ChangedByAdminId = adminId, Note = note.Length > 1000 ? note[..1000] : note });
         await db.SaveChangesAsync(ct);
         return await requests.GetAsync(id, ct);
     }
