@@ -3,13 +3,14 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { Brand } from '../core/api.models';
 import { InrPipe } from '../shared/inr.pipe';
+import { PhoneArt } from '../shared/phone-art';
 import { SITE } from '../core/site-config';
 import { Icon } from '../shared/icon';
 import { PincodeChecker } from '../shared/pincode-checker';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, PincodeChecker, Icon, InrPipe],
+  imports: [PhoneArt, RouterLink, PincodeChecker, Icon, InrPipe],
   template: `
     <section class="h-hero">
       <div class="container h-hero__grid">
@@ -18,6 +19,7 @@ import { PincodeChecker } from '../shared/pincode-checker';
           <p>Get an estimate in two minutes. Sell at {{ site.shopName }} or ask for a home pickup.</p>
           <ul><li><app-icon name="check" [size]="18" /> No account needed</li><li><app-icon name="check" [size]="18" /> No obligation to sell</li></ul>
         </div>
+        <app-phone-art class="h-art" />
         <div class="h-pick">
           <h2>Which phone do you have?</h2>
           <div class="h-pick__grid">
@@ -61,6 +63,27 @@ import { PincodeChecker } from '../shared/pincode-checker';
       </div>
     </section>
 
+    <section class="container h-cond">
+      <h2>What shape is your phone in?</h2>
+      <p>A rough guide before you answer the questions. The inspection decides.</p>
+      <div class="h-cond__grid">
+        @for (c of conditions; track c.kind) {
+          <article><app-phone-art [kind]="c.kind" /><h3>{{ c.title }}</h3><p>{{ c.text }}</p></article>
+        }
+      </div>
+    </section>
+
+    <section class="container h-ready">
+      <h2>Before you hand it over</h2>
+      <ul>
+        <li><b>Back up</b> your photos, chats and contacts.</li>
+        <li><b>Sign out</b> of your Google or Apple account and turn off Find My.</li>
+        <li><b>Remove</b> your SIM and memory card.</li>
+        <li><b>Factory reset</b> once your backup is safe.</li>
+        <li><b>Bring</b> a valid ID, plus the box and bill if you have them.</li>
+      </ul>
+    </section>
+
     <section class="container h-ways">
       <div class="h-way">
         <app-icon name="home" [size]="32" />
@@ -92,6 +115,12 @@ import { PincodeChecker } from '../shared/pincode-checker';
   `,
 })
 export class Home implements OnInit {
+  protected readonly conditions = [
+    { kind: 'new', title: 'Like new', text: 'No marks you can see. Everything works.' },
+    { kind: 'good', title: 'Good', text: 'Light scratches from normal use.' },
+    { kind: 'fair', title: 'Fair', text: 'Clear scratches or dents, still working.' },
+    { kind: 'broken', title: 'Damaged', text: 'Cracked glass or a part not working.' },
+  ];
   protected readonly issues = [
     { label: 'Scratched screen', amount: -900 }, { label: 'Dented body', amount: -540 },
     { label: 'Weak battery', amount: -900 }, { label: 'Under warranty', amount: 500 },
