@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { SITE } from '../core/site-config';
 import { AdminAuth } from './admin-auth';
 
 /**
@@ -22,7 +23,8 @@ import { ThemeToggle } from '../shared/theme-toggle';
 
     /* ---- sidebar (desktop) / drawer (phone) ---- */
     .sidebar { background: #12233f; color: #fff; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.25rem .85rem; }
-    .brand { font-weight: 800; font-size: 1.2rem; padding: .25rem .65rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, .15); margin-bottom: .75rem; }
+    .brand { display: flex; align-items: center; gap: .65rem; font-weight: 800; font-size: 1.2rem; padding: .25rem .65rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, .15); margin-bottom: .75rem; }
+    .brand__logo { width: 40px; height: 40px; object-fit: contain; flex: none; }
     .brand small { display: block; font-weight: 400; font-size: .8rem; color: #9fb3d1; margin-top: .15rem; }
     .side-nav { display: flex; flex-direction: column; gap: .2rem; flex: 1; }
     .side-nav a { color: #cfe0f7; text-decoration: none; padding: .7rem .85rem; border-radius: 10px; min-height: 44px; display: flex; align-items: center; border-left: 4px solid transparent; }
@@ -41,7 +43,8 @@ import { ThemeToggle } from '../shared/theme-toggle';
     @media (max-width: 959px) {
       .shell { display: block; }
       .topbar { display: flex; align-items: center; gap: .75rem; position: sticky; top: 0; z-index: 20; background: #12233f; color: #fff; min-height: 56px; padding: .35rem 1rem; padding-top: calc(.35rem + env(safe-area-inset-top)); }
-      .topbar strong { font-size: 1.05rem; margin-right: auto; }
+      .topbar strong { display: flex; align-items: center; gap: .45rem; font-size: 1.05rem; margin-right: auto; }
+      .topbar__logo { width: 28px; height: 28px; object-fit: contain; flex: none; }
       .top-links { display: flex; gap: .25rem; margin-right: auto; }
       .top-links a { color: #cfe0f7; text-decoration: none; padding: .45rem .7rem; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center; }
       .top-links a.active { background: rgba(255, 255, 255, .16); color: #fff; }
@@ -59,7 +62,7 @@ import { ThemeToggle } from '../shared/theme-toggle';
     <div class="shell" [class.agent]="isAgent()">
       <header class="topbar">
         <app-theme-toggle />
-        <strong>{{ isAgent() ? 'Pickup agent' : 'Admin' }}</strong>
+        <strong><img class="topbar__logo" src="/logo.png" alt="" />{{ isAgent() ? 'Pickup agent' : 'Admin' }}</strong>
         @if (isAgent()) {
           <nav class="top-links" aria-label="Pickup agent">
             <a routerLink="/admin/my-pickups" routerLinkActive="active">My pickups</a>
@@ -73,7 +76,7 @@ import { ThemeToggle } from '../shared/theme-toggle';
       <div class="backdrop" [class.show]="open()" (click)="open.set(false)" aria-hidden="true"></div>
 
       <aside id="admin-menu" class="sidebar" [class.open]="open()">
-        <div class="brand">{{ isAgent() ? 'Pickup agent' : 'Admin' }}<small>Phone buyback</small></div>
+        <div class="brand"><img class="brand__logo" src="/logo.png" alt="" /><span>{{ isAgent() ? 'Pickup agent' : 'Admin' }}<small>{{ site.shopName }}</small></span></div>
         <nav class="side-nav" [attr.aria-label]="isAgent() ? 'Pickup agent' : 'Admin'">
           @if (isAgent()) {
             <a routerLink="/admin/my-pickups" routerLinkActive="active">My pickups</a>
@@ -101,6 +104,7 @@ export class AdminShell implements OnInit {
   private readonly auth = inject(AdminAuth);
   private readonly router = inject(Router);
   private readonly meta = inject(Meta);
+  protected readonly site = SITE;
   protected readonly open = signal(false);
 
   constructor() {

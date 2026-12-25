@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { Brand } from '../core/api.models';
 import { InrPipe } from '../shared/inr.pipe';
+import { Reveal } from '../shared/reveal';
 import { PhoneArt } from '../shared/phone-art';
 import { SITE } from '../core/site-config';
 import { Icon } from '../shared/icon';
@@ -10,16 +11,16 @@ import { PincodeChecker } from '../shared/pincode-checker';
 
 @Component({
   selector: 'app-home',
-  imports: [PhoneArt, RouterLink, PincodeChecker, Icon, InrPipe],
+  imports: [PhoneArt, Reveal, RouterLink, PincodeChecker, Icon, InrPipe],
   template: `
     <section class="h-hero">
       <div class="container h-hero__grid">
         <div>
-          <h1>Your old phone is still worth money.</h1>
+          <h1 class="words"><span style="--d:0ms">Your</span> <span style="--d:90ms">old</span> <span style="--d:180ms">phone</span> <span style="--d:270ms">is</span> <span style="--d:360ms">still</span> <span style="--d:450ms">worth</span> <span style="--d:540ms">money.</span></h1>
           <p>Get an estimate in two minutes. Sell at {{ site.shopName }} or ask for a home pickup.</p>
           <ul><li><app-icon name="check" [size]="18" /> No account needed</li><li><app-icon name="check" [size]="18" /> No obligation to sell</li></ul>
         </div>
-        <app-phone-art class="h-art" />
+        <div class="h-art" aria-hidden="true"><app-phone-art /><span class="chip c1">Screen checked ✓</span><span class="chip c2">Battery ✓</span><span class="chip c3">₹ estimate</span></div>
         <div class="h-pick">
           <h2>Which phone do you have?</h2>
           <div class="h-pick__grid">
@@ -32,7 +33,17 @@ import { PincodeChecker } from '../shared/pincode-checker';
       </div>
     </section>
 
-    <section class="container h-demo">
+    @if (brands().length >= 4) {
+      <section class="h-marquee" aria-label="Brands we buy">
+        <div class="h-marquee__track">
+          @for (copy of [0, 1]; track copy) {
+            @for (b of brands(); track b.id) { <a [routerLink]="['/sell/brand', b.id]" [attr.aria-hidden]="copy === 1" [attr.tabindex]="copy === 1 ? -1 : null">{{ b.name }}</a> }
+          }
+        </div>
+      </section>
+    }
+
+    <section class="container h-demo" appReveal>
       <div>
         <h2>Tap a problem. Watch the price change.</h2>
         <p>Every deduction is shown to you. This is an example, not a price for your phone.</p>
@@ -47,7 +58,7 @@ import { PincodeChecker } from '../shared/pincode-checker';
         @for (x of issues; track x.label) {
           @if (picked().includes(x.label)) { <p [class.plus]="x.amount > 0"><span>{{ x.label }}</span><b>{{ x.amount > 0 ? '+' : '−' }} {{ abs(x.amount) | inr }}</b></p> }
         }
-        <p class="h-slip__total"><span>Example estimate</span><b>{{ total() | inr }}</b></p>
+        <p class="h-slip__total"><span>Example estimate</span><b>{{ shownTotal() | inr }}</b></p>
       </div>
     </section>
 
@@ -55,25 +66,25 @@ import { PincodeChecker } from '../shared/pincode-checker';
       <div class="container">
         <h2>From drawer to money in four steps</h2>
         <ol>
-          <li><h3>Pick your phone</h3><p>Brand, model and storage.</p></li>
-          <li><h3>Describe it</h3><p>Answer what you can about its condition.</p></li>
-          <li><h3>See the estimate</h3><p>Base value and every deduction.</p></li>
-          <li><h3>Hand it over</h3><p>We inspect it and make the final offer. You decide.</p></li>
+          <li appReveal style="transition-delay:0ms"><h3>Pick your phone</h3><p>Brand, model and storage.</p></li>
+          <li appReveal style="transition-delay:120ms"><h3>Describe it</h3><p>Answer what you can about its condition.</p></li>
+          <li appReveal style="transition-delay:240ms"><h3>See the estimate</h3><p>Base value and every deduction.</p></li>
+          <li appReveal style="transition-delay:360ms"><h3>Hand it over</h3><p>We inspect it and make the final offer. You decide.</p></li>
         </ol>
       </div>
     </section>
 
-    <section class="container h-cond">
+    <section class="container h-cond" appReveal>
       <h2>What shape is your phone in?</h2>
       <p>A rough guide before you answer the questions. The inspection decides.</p>
       <div class="h-cond__grid">
         @for (c of conditions; track c.kind) {
-          <article><app-phone-art [kind]="c.kind" /><h3>{{ c.title }}</h3><p>{{ c.text }}</p></article>
+          <article appReveal [style.transition-delay.ms]="$index * 90"><app-phone-art [kind]="c.kind" /><h3>{{ c.title }}</h3><p>{{ c.text }}</p></article>
         }
       </div>
     </section>
 
-    <section class="container h-ready">
+    <section class="container h-ready" appReveal>
       <h2>Before you hand it over</h2>
       <ul>
         <li><b>Back up</b> your photos, chats and contacts.</li>
@@ -84,7 +95,7 @@ import { PincodeChecker } from '../shared/pincode-checker';
       </ul>
     </section>
 
-    <section class="container h-ways">
+    <section class="container h-ways" appReveal>
       <div class="h-way">
         <app-icon name="home" [size]="32" />
         <h2>Visit the shop</h2>
@@ -96,6 +107,41 @@ import { PincodeChecker } from '../shared/pincode-checker';
         <h2>Or we come to you</h2>
         <p>Home pickup is available in selected areas. Check yours.</p>
         <app-pincode-checker />
+      </div>
+    </section>
+
+    <section class="container h-bento">
+      <h2>Selling, minus the stress</h2>
+      <div class="h-bento__grid">
+          <article class="b1" appReveal style="transition-delay:0ms"><h3>Every rupee explained</h3><p>You see the base value and each deduction before you submit anything.</p><div class="bars" aria-hidden="true"><i style="--w:100%"></i><i style="--w:82%"></i><i style="--w:64%"></i></div></article>
+          <article class="b2" appReveal style="transition-delay:80ms"><app-icon name="user" [size]="28" /><h3>No account needed</h3><p>Just your name, mobile, email and city.</p></article>
+          <article class="b3" appReveal style="transition-delay:160ms"><app-icon name="truck" [size]="28" /><h3>We can come to you</h3><p>Home pickup in selected areas. Check your pincode above.</p></article>
+          <article class="b4" appReveal style="transition-delay:240ms"><app-icon name="circlecheck" [size]="28" /><h3>You decide</h3><p>The final offer comes after inspection. Say no and nothing is owed.</p></article>
+          <article class="b5" appReveal style="transition-delay:320ms"><app-icon name="mail" [size]="28" /><h3>A bill by email</h3><p>When you sell, the purchase bill is sent to your inbox.</p></article>
+          <article class="b6" appReveal style="transition-delay:400ms"><app-icon name="search" [size]="28" /><h3>Track it online</h3><p>Use your reference number and mobile to see where your request is.</p></article>
+      </div>
+    </section>
+
+    <section class="h-stats" appReveal>
+      <div class="container">
+        <p><b>2 min</b><span>to an estimate</span></p>
+        <p><b>4</b><span>simple steps</span></p>
+        <p><b>0</b><span>accounts to create</span></p>
+        <p><b>100%</b><span>your decision</span></p>
+      </div>
+    </section>
+
+    <section class="container h-compare" appReveal>
+      <h2>Selling privately vs selling here</h2>
+      <div class="h-compare__grid">
+        <div class="h-compare__no">
+          <h3>On your own</h3>
+          <ul><li>Strangers messaging you at all hours</li><li>Haggling over every scratch</li><li>Meeting someone you do not know</li><li>Not sure what price is fair</li></ul>
+        </div>
+        <div class="h-compare__yes">
+          <h3>With {{ site.shopName }}</h3>
+          <ul><li>One estimate with every deduction shown</li><li>Inspection at the shop or at your door</li><li>A written bill sent to your email</li><li>Track your request online</li></ul>
+        </div>
       </div>
     </section>
 
@@ -128,7 +174,27 @@ export class Home implements OnInit {
   protected readonly picked = signal<string[]>(['Scratched screen']);
   protected readonly total = computed(() => this.issues.reduce((t, x) => t + (this.picked().includes(x.label) ? x.amount : 0), 18000));
   protected readonly abs = Math.abs;
-  protected toggle(label: string): void { this.picked.update(p => p.includes(label) ? p.filter(x => x !== label) : [...p, label]); }
+  protected readonly shownTotal = signal(17100);
+  private frame = 0;
+  protected toggle(label: string): void {
+    this.picked.update(p => p.includes(label) ? p.filter(x => x !== label) : [...p, label]);
+    this.countTo(this.total());
+  }
+
+  /** The example price slides to its new value instead of jumping (instant with "reduce motion"). */
+  private countTo(target: number): void {
+    const from = this.shownTotal();
+    const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (calm || typeof requestAnimationFrame === 'undefined') { this.shownTotal.set(target); return; }
+    cancelAnimationFrame(this.frame);
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 500);
+      this.shownTotal.set(Math.round(from + (target - from) * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) this.frame = requestAnimationFrame(step);
+    };
+    this.frame = requestAnimationFrame(step);
+  }
 
   private readonly api = inject(ApiService);
   protected readonly site = SITE;

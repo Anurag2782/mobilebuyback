@@ -3,7 +3,7 @@ import { requireAnswers, requireQuote, requireSubmission, requireVariant } from 
 
 // Customer site lives at "/". The admin dashboard (Phase 5) will be lazy-loaded at "/admin".
 export const routes: Routes = [
-  { path: '', title: 'Sell your phone', loadComponent: () => import('./pages/home').then(m => m.Home) },
+  { path: '', title: 'Sell Your Old Phone | Recell Hub', loadComponent: () => import('./pages/home').then(m => m.Home) },
   { path: 'sell', title: 'Choose brand', loadComponent: () => import('./pages/brand-select').then(m => m.BrandSelect) },
   { path: 'sell/brand/:id', title: 'Choose model', loadComponent: () => import('./pages/model-select').then(m => m.ModelSelect) },
   { path: 'sell/model/:id', title: 'Choose version', loadComponent: () => import('./pages/variant-select').then(m => m.VariantSelect) },

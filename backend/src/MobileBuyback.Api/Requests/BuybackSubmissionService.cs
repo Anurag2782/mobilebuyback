@@ -14,9 +14,9 @@ namespace MobileBuyback.Api.Requests;
 public class ShopOptions
 {
     public const string SectionName = "Shop";
-    public string Name { get; set; } = "TO BE CONFIGURED";
-    public string Phone { get; set; } = "TO BE CONFIGURED";
-    public string Address { get; set; } = "TO BE CONFIGURED";
+    public string Name { get; set; } = "Recell Hub";
+    public string Phone { get; set; } = "+91 8368094106";
+    public string Address { get; set; } = "Recellhub L-32 J J COLONY WAZIRPUR DELHI 110052";
     /// <summary>Optional. Printed on the bill when set.</summary>
     public string Gstin { get; set; } = "";
     public string PickupNextSteps { get; set; } =

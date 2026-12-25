@@ -9,7 +9,13 @@ describe('App shell', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.logo')?.textContent).toContain(SITE.shopName);
+    const headerLogo = el.querySelector('.site-header .logo__image') as HTMLImageElement | null;
+    const footerLogo = el.querySelector('footer .logo__image') as HTMLImageElement | null;
+    expect(headerLogo?.getAttribute('src')).toBe('/logo.png');
+    expect(el.querySelector('.site-header .logo__name')?.textContent).toContain(SITE.shopName);
+    expect(footerLogo?.getAttribute('src')).toBe('/logo3.webp');
+    expect(footerLogo?.alt).toContain(SITE.shopName);
+    expect(el.querySelector('a[href="/admin/login"]')?.textContent).toContain('Staff login');
     expect(el.textContent).toContain('Sell a phone');
     expect(el.querySelector('footer')?.textContent).toContain('indicative estimates');
   });

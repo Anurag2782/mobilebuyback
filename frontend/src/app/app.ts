@@ -15,7 +15,7 @@ import { ThemeToggle } from './shared/theme-toggle';
     @if (!isAdmin()) {
     <header class="site-header">
       <div class="container bar">
-        <a routerLink="/" class="logo" (click)="menu.set(false)"><span class="logo__mark"><app-icon name="phone" [size]="20" /></span>{{ site.shopName }}</a>
+        <a routerLink="/" class="logo" (click)="menu.set(false)"><img class="logo__image" src="/logo.png" alt="" /><span class="logo__name">{{ site.shopName }}</span></a>
         <nav class="nav" aria-label="Main">
           <a routerLink="/" fragment="how">How it works</a>
           <a routerLink="/track">Track request</a>
@@ -39,10 +39,10 @@ import { ThemeToggle } from './shared/theme-toggle';
     <footer class="site-footer">
       <div class="container">
         <div class="cols">
-          <div><div class="logo"><app-icon name="phone" [size]="22" />{{ site.shopName }}</div>
+          <div><div class="logo"><img class="logo__image logo__image--wordmark" src="/logo3.webp" [alt]="site.shopName + ' - Buy, sell, trade, recycle'" /></div>
             <p>Sell your old phone online. Get an instant estimate, then the shop inspects your phone and makes the final offer.</p></div>
           <div><h4>Sell</h4><ul><li><a routerLink="/sell">Check your phone's price</a></li><li><a routerLink="/track">Track your request</a></li><li><a routerLink="/" fragment="how">How it works</a></li><li><a routerLink="/" fragment="faq">FAQ</a></li></ul></div>
-          <div><h4>Information</h4><ul><li><a routerLink="/terms">Terms and privacy</a></li></ul></div>
+          <div><h4>Information</h4><ul><li><a routerLink="/terms">Terms and privacy</a></li><li><a routerLink="/admin/login">Staff login</a></li></ul></div>
         </div>
         <div class="legal"><p>Prices shown are indicative estimates. The final offer is made after physical inspection.</p></div>
       </div>

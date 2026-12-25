@@ -12,7 +12,7 @@ import { AdminAuth } from './admin-auth';
   template: `
     <div class="auth">
       <section class="auth__brand">
-        <div class="logo"><app-icon name="phone" [size]="24" /> {{ site.shopName }}</div>
+        <div class="logo"><img class="logo__image logo__image--wordmark" src="/logo3.webp" [alt]="site.shopName + ' - Buy, sell, trade, recycle'" /></div>
         <div>
           <h2>Shop admin</h2>
           <p>Review buyback requests, make offers, confirm pickups and keep your prices up to date.</p>
@@ -26,7 +26,7 @@ import { AdminAuth } from './admin-auth';
       </section>
       <section class="auth__panel">
         <form class="auth__card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <div class="auth__mobile"><span class="logo__mark"><app-icon name="phone" [size]="20" /></span> {{ site.shopName }}</div>
+          <div class="auth__mobile"><img class="logo__image logo__image--wordmark" src="/logo3.webp" [alt]="site.shopName + ' - Buy, sell, trade, recycle'" /></div>
           <h1>Welcome back</h1>
           <p class="muted">Sign in to your admin account.</p>
           <label class="field">
@@ -44,10 +44,9 @@ import { AdminAuth } from './admin-auth';
           <button type="button" class="link forgot" (click)="forgot.set(!forgot())">Forgot your password?</button>
           @if (forgot()) {
             <div class="banner banner--info">
-              <strong>Resetting a forgotten password</strong>
-              <p>For your safety the password can only be reset from the server, by the person who manages your website. They run:</p>
-              <p><code>./scripts/reset-admin-password.sh your@email.com</code></p>
-              <p class="small">It asks for a new password, unlocks the account and signs out all old sessions. Details are in the Admin guide.</p>
+              <strong>Need a password reset?</strong>
+              <p>Pickup agents: contact your shop administrator. They can set a new password for you from the Pickup agents page.</p>
+              <p class="small">If you manage this website and have forgotten your admin password, contact the person with server access. Details are in the Admin guide.</p>
             </div>
           }
           @if (error()) { <div class="banner banner--error" role="alert">{{ error() }}</div> }

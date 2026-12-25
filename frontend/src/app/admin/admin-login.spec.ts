@@ -15,16 +15,35 @@ async function setup(login: () => unknown) {
   const el = fixture.nativeElement as HTMLElement;
   const type = (sel: string, v: string) => { const i = el.querySelector(sel) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event('input')); };
   const submit = async () => { (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit')); await fixture.whenStable(); };
-  return { el, type, submit, navigate };
+  return { el, fixture, type, submit, navigate };
 }
 
 describe('AdminLogin', () => {
+  it('shows the shop logo in desktop and mobile login branding', async () => {
+    const { el } = await setup(vi.fn());
+    const desktopLogo = el.querySelector('.auth__brand .logo__image') as HTMLImageElement | null;
+    const mobileLogo = el.querySelector('.auth__mobile .logo__image') as HTMLImageElement | null;
+    expect(desktopLogo?.getAttribute('src')).toBe('/logo3.webp');
+    expect(desktopLogo?.alt).toContain('Recell Hub');
+    expect(mobileLogo?.getAttribute('src')).toBe('/logo3.webp');
+    expect(mobileLogo?.alt).toContain('Recell Hub');
+  });
+
   it('does not call the server when fields are empty', async () => {
     const login = vi.fn();
     const { el, submit } = await setup(login);
     await submit();
     expect(login).not.toHaveBeenCalled();
     expect(el.textContent).toContain('Enter your email address.');
+  });
+
+  it('directs pickup agents to their admin for password resets without exposing the server command', async () => {
+    const { el, fixture } = await setup(vi.fn());
+    (el.querySelector('.forgot') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('contact your shop administrator');
+    expect(el.textContent).toContain('Pickup agents page');
+    expect(el.textContent).not.toContain('reset-admin-password.sh');
   });
 
   it('goes to the dashboard after a successful login', async () => {

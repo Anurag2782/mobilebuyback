@@ -54,5 +54,8 @@ describe('AdminShell: left sidebar and phone drawer', () => {
     expect(texts(el, '.top-links a')).toEqual(['My pickups', 'Account']);
     expect(menuBtn()).toBeNull();
     expect(el.querySelector('.brand')!.textContent).toContain('Pickup agent');
+    expect(el.querySelector('.brand')!.textContent).toContain('Recell Hub');
+    expect(el.querySelector('.brand__logo')?.getAttribute('src')).toBe('/logo.png');
+    expect(el.querySelector('.topbar__logo')?.getAttribute('src')).toBe('/logo.png');
   });
 });
