@@ -9,7 +9,7 @@ const device: DeviceAdmin = { id: 5, brandId: 1, brandName: 'Apple', name: 'iPho
 const variant = (o: Partial<VariantAdmin> = {}): VariantAdmin => ({ id: 9, deviceModelId: 5, modelName: 'iPhone 13', brandName: 'Apple', ramGb: 4, storageGb: 128, baseBuybackValue: 30000, baseValueUpdatedAt: '2026-06-01T10:00:00Z', isActive: true, ...o });
 
 async function setup(variants: VariantAdmin[], extra: Record<string, unknown> = {}) {
-  const api = { devices: vi.fn(() => of([device])), variants: vi.fn(() => of(variants)), saveVariant: vi.fn(() => of(variant())), deleteVariant: vi.fn(() => of(undefined)), ...extra };
+  const api = { devices: vi.fn(() => of([device])), variantsPage: vi.fn(() => of({ items: variants, page: 1, pageSize: 25, totalCount: variants.length, totalPages: 1 })), saveVariant: vi.fn(() => of(variant())), deleteVariant: vi.fn(() => of(undefined)), ...extra };
   await TestBed.configureTestingModule({ imports: [AdminVariants], providers: [{ provide: AdminManagementApi, useValue: api }] }).compileComponents();
   const fixture = TestBed.createComponent(AdminVariants);
   await fixture.whenStable();

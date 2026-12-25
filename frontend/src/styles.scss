@@ -586,3 +586,8 @@ app-home {
     li { counter-increment: r; padding: 1rem; border-radius: 16px; background: var(--brand-soft); &::before { content: counter(r); display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: .5rem; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; } b { display: block; font-size: 1.1rem; } } }
   @media (min-width: 800px) { .h-cond__grid { grid-template-columns: repeat(4, 1fr); } }
 }
+
+// ---------- Table fixes: action buttons stay inside their cell; header colour in dark mode ----------
+table.list td .actions { flex-wrap: nowrap; }
+@media (max-width: 719px) { table.list td .actions { flex-wrap: wrap; } }
+:root[data-theme='dark'] table.list th { background: var(--surface); }

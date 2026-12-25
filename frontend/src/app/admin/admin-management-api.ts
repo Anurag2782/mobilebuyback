@@ -5,7 +5,7 @@ import { PaymentInput, PickupInfo, Paged, RequestStatus } from './admin.models';
 import { PickupStatus } from '../core/api.models';
 import {
   BrandAdmin, DeviceAdmin, OptionAdmin, PricingAudit, PricingRuleAdmin, PricingSettings, QuestionAdmin, SaveBrand, SaveDevice,
-  AgentComplete, AgentPickup, AgentSale, BrandVisibility, EmailTestResult, StarterPreview, EvidenceKind, Inspection, InspectionRequirements, InvoiceAdmin, SaveIdentity, SaveInspection, SaveInspectionSettings, AssignPickup, CreateAgent, PickupAssignment, Staff, UpdateAgent,
+  AgentComplete, AgentPickup, ApiCatalogueRequest, ApiCataloguePreview, AgentSale, BrandVisibility, EmailTestResult, StarterPreview, EvidenceKind, Inspection, InspectionRequirements, InvoiceAdmin, SaveIdentity, SaveInspection, SaveInspectionSettings, AssignPickup, CreateAgent, PickupAssignment, Staff, UpdateAgent,
   ImportApply, ImportPreview, PickupListItem, PickupSettings, PincodeAdmin, PincodeImportResult, SavePickupSettings, SavePincode, UpdatePickup,
   SaveOption, SavePricingRule, SavePricingSettings, SaveQuestion, SaveVariant, VariantAdmin,
 } from './management.models';
@@ -26,6 +26,18 @@ export class AdminManagementApi {
 
   devices(brandId?: number): Observable<DeviceAdmin[]> {
     return this.http.get<DeviceAdmin[]>(`${this.base}/devices`, { params: brandId ? new HttpParams().set('brandId', brandId) : undefined });
+  }
+  devicesPage(q: { brandId?: number; search: string; page: number; pageSize: number }): Observable<Paged<DeviceAdmin>> {
+    let p = new HttpParams().set('page', q.page).set('pageSize', q.pageSize);
+    if (q.brandId) p = p.set('brandId', q.brandId);
+    if (q.search.trim()) p = p.set('q', q.search.trim());
+    return this.http.get<Paged<DeviceAdmin>>(`/api/admin/catalogue/devices/page`, { params: p });
+  }
+  variantsPage(q: { deviceId?: number; search: string; page: number; pageSize: number }): Observable<Paged<VariantAdmin>> {
+    let p = new HttpParams().set('page', q.page).set('pageSize', q.pageSize);
+    if (q.deviceId) p = p.set('deviceId', q.deviceId);
+    if (q.search.trim()) p = p.set('q', q.search.trim());
+    return this.http.get<Paged<VariantAdmin>>(`/api/admin/catalogue/variants/page`, { params: p });
   }
   saveDevice(id: number | null, d: SaveDevice): Observable<DeviceAdmin> { return this.save('devices', id, d); }
   deleteDevice(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/devices/${id}`); }
@@ -126,6 +138,8 @@ export class AdminManagementApi {
   // ----- starter catalogue (one-time head start) and publishing by brand -----
   starterPreview(priceFactor: number): Observable<StarterPreview> { return this.http.post<StarterPreview>(`${this.base}/import/starter/preview`, { priceFactor }); }
   starterApply(priceFactor: number): Observable<ImportApply> { return this.http.post<ImportApply>(`${this.base}/import/starter/apply`, { priceFactor }); }
+  apiCataloguePreview(body: ApiCatalogueRequest): Observable<ApiCataloguePreview> { return this.http.post<ApiCataloguePreview>(`${this.base}/import/api-catalogue/preview`, body); }
+  apiCatalogueApply(body: ApiCatalogueRequest): Observable<ImportApply> { return this.http.post<ImportApply>(`${this.base}/import/api-catalogue/apply`, body); }
   visibility(): Observable<BrandVisibility[]> { return this.http.get<BrandVisibility[]>(`${this.base}/import/visibility`); }
   setVisibility(brandId: number, visible: boolean): Observable<BrandVisibility[]> { return this.http.put<BrandVisibility[]>(`${this.base}/import/visibility/${brandId}`, { visible }); }
 

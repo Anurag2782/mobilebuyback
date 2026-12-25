@@ -141,10 +141,11 @@ public class AdminImportService(AppDbContext db, TimeProvider time)
         if (f < StarterCatalogue.MinFactor || f > StarterCatalogue.MaxFactor) throw ApiException.Validation("priceFactor", "The price factor must be between 50% and 150%.");
     }
 
-    private async Task<(Plan Plan, int Skipped, int Total)> BuildStarterPlanAsync(decimal factor, CancellationToken ct)
+    /// <param name="phones">Null = the built-in starter list. A list from the phone-data service is checked and added the same way.</param>
+    private async Task<(Plan Plan, int Skipped, int Total)> BuildStarterPlanAsync(decimal factor, CancellationToken ct, IReadOnlyList<StarterPhone>? phones = null)
     {
         CheckFactor(factor);
-        var phones = StarterCatalogue.LoadEmbedded();
+        phones ??= StarterCatalogue.LoadEmbedded();
         var plan = await BuildPlanAsync(StarterCatalogue.ToSheet(phones, time.GetUtcNow().UtcDateTime, factor), ct);
         // Only phones the shop does not have yet are added. Anything already in the catalogue is left exactly as it is,
         // so running this again (or after the owner set real prices) can never overwrite the owner's work.
@@ -169,6 +170,24 @@ public class AdminImportService(AppDbContext db, TimeProvider time)
             throw ApiException.Validation("file", "The built-in starter list has a problem and nothing was added. Please tell the developer.");
         if (plan.Summary.Created == 0) return new ImportApplyResponse(0, 0, skipped, 0, 0);
         return await ApplyPlanAsync(plan, adminId, "starter", ct);
+    }
+
+    // ---------------- phones found through the phone-data service: same rules as the starter list ----------------
+    public async Task<StarterPreviewResponse> ApiPreviewAsync(IReadOnlyList<StarterPhone> phones, decimal factor, CancellationToken ct)
+    {
+        var (plan, skipped, total) = await BuildStarterPlanAsync(factor, ct, phones);
+        var rows = plan.Rows.Select(r => new ImportRowDto(r.Row.RowNumber, r.Row.Brand, r.Row.Model, r.Row.RamGb, r.Row.StorageGb, r.Row.Value, r.OldValue, r.Action, r.Row.Errors)).ToList();
+        return new StarterPreviewResponse(plan.Parsed.FileErrors, rows, plan.Summary, skipped, total);
+    }
+
+    /// <summary>Adds the missing phones, all HIDDEN from customers, with estimated prices. Audited with source "api".</summary>
+    public async Task<ImportApplyResponse> ApiApplyAsync(IReadOnlyList<StarterPhone> phones, decimal factor, int adminId, CancellationToken ct)
+    {
+        var (plan, skipped, _) = await BuildStarterPlanAsync(factor, ct, phones);
+        if (plan.Parsed.FileErrors.Count > 0 || plan.Summary.Errors > 0)
+            throw ApiException.Validation("file", "Some phones from the data service could not be checked, so nothing was added. Run the preview and look at the problems.");
+        if (plan.Summary.Created == 0) return new ImportApplyResponse(0, 0, skipped, 0, 0);
+        return await ApplyPlanAsync(plan, adminId, "api", ct);
     }
 
     // ---------------- publishing: which brands customers can see ----------------

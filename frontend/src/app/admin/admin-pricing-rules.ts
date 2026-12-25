@@ -103,11 +103,11 @@ export function ruleFormProblems(g: AbstractControl): ValidationErrors | null {
                   <td>{{ r.overlapGroup || '–' }}</td>
                   <td>{{ r.effectiveFrom.slice(0, 10) }}@if (r.effectiveTo) { <small>until {{ r.effectiveTo.slice(0, 10) }}</small> }</td>
                   <td>{{ r.isActive ? 'Yes' : 'No' }}</td>
-                  <td class="actions">
+                  <td><div class="actions">
                     <button type="button" class="btn btn--secondary btn--sm" (click)="edit(r)">Edit</button>
                     <button type="button" class="btn btn--secondary btn--sm" (click)="toggle(r)">{{ r.isActive ? 'Turn off' : 'Turn on' }}</button>
                     <button type="button" class="btn btn--danger btn--sm" (click)="remove(r)">Delete</button>
-                  </td>
+                  </div></td>
                 </tr>
               }
             </tbody></table></div>

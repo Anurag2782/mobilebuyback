@@ -60,6 +60,7 @@ builder.Services.AddScoped<MobileBuyback.Api.Logistics.PickupAssignmentService>(
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.AgentSaleService>();
 builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<MobileBuyback.Api.Import.AdminImportService>();
+//builder.Services.AddHttpClient<MobileBuyback.Api.Import.FonoClient>(c => c.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.AddScoped<BuybackSubmissionService>();
 builder.Services.AddScoped<TrackingService>();
 builder.Services.AddSingleton<PhotoStorage>();

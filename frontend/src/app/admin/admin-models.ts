@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { Pager } from '../shared/pager';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { friendlyError } from '../core/api.service';
 import { notBlank } from '../core/validators';
@@ -8,7 +9,7 @@ import { BrandAdmin, DeviceAdmin } from './management.models';
 
 @Component({
   selector: 'app-admin-models',
-  imports: [ReactiveFormsModule, StateView],
+  imports: [Pager, ReactiveFormsModule, StateView],
   template: `
     <div class="head-row"><h2>Models</h2><button type="button" class="btn btn--primary" (click)="startNew()" [disabled]="brands().length === 0">Add model</button></div>
     @if (state() === 'ready' && brands().length === 0) { <div class="banner banner--warn">Add a brand first (Brands tab).</div> }
@@ -38,6 +39,9 @@ import { BrandAdmin, DeviceAdmin } from './management.models';
       <select class="input" [value]="filter()" (change)="setFilter($any($event.target).value)">
         <option value="">All brands</option>@for (b of brands(); track b.id) { <option [value]="b.id">{{ b.name }}</option> }</select></label>
 
+    <label class="field"><span class="field__label">Search</span>
+      <input class="input" type="search" [value]="search()" (input)="setSearch($any($event.target).value)" placeholder="Brand or model" /></label>
+
     @switch (state()) {
       @case ('loading') { <app-state-view kind="loading" /> }
       @case ('error') { <app-state-view kind="error" [message]="error()" (retry)="load()" /> }
@@ -50,19 +54,31 @@ import { BrandAdmin, DeviceAdmin } from './management.models';
               @for (d of devices(); track d.id) {
                 <tr [class.off]="!d.isActive">
                   <td><strong>{{ d.name }}</strong>@if (d.releaseYear) { <small>{{ d.releaseYear }}</small> }</td><td>{{ d.brandName }}</td><td>{{ d.variantCount }}</td><td>{{ d.isActive ? 'Yes' : 'Hidden' }}</td>
-                  <td class="actions">
+                  <td><div class="actions">
                     <button type="button" class="btn btn--secondary btn--sm" (click)="edit(d)">Edit</button>
                     <button type="button" class="btn btn--danger btn--sm" (click)="remove(d)">Delete</button>
-                  </td>
+                  </div></td>
                 </tr>
               }
             </tbody></table></div>
+          <app-pager [total]="total()" [size]="pageSize" [page]="page()" (pageChange)="goTo($event)" />
         }
       }
     }
   `,
 })
 export class AdminModels implements OnInit {
+  protected readonly pageSize = 25;
+  protected readonly page = signal(1);
+  protected readonly total = signal(0);
+  protected readonly search = signal('');
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  protected setSearch(v: string): void {
+    this.search.set(v);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { this.page.set(1); this.load(); }, 300);
+  }
+  protected goTo(p: number): void { this.page.set(p); this.load(); }
   private readonly api = inject(AdminManagementApi);
   protected readonly brands = signal<BrandAdmin[]>([]);
   protected readonly devices = signal<DeviceAdmin[]>([]);
@@ -87,13 +103,13 @@ export class AdminModels implements OnInit {
 
   load(): void {
     this.state.set('loading');
-    this.api.devices(this.filter() ? Number(this.filter()) : undefined).subscribe({
-      next: d => { this.devices.set(d); this.state.set('ready'); },
+    this.api.devicesPage({ brandId: this.filter() ? Number(this.filter()) : undefined, search: this.search(), page: this.page(), pageSize: this.pageSize }).subscribe({
+      next: r => { this.devices.set(r.items); this.total.set(r.totalCount); this.state.set('ready'); },
       error: e => { this.error.set(friendlyError(e)); this.state.set('error'); },
     });
   }
 
-  protected setFilter(v: string): void { this.filter.set(v); this.load(); }
+  protected setFilter(v: string): void { this.filter.set(v); this.page.set(1); this.load(); }
   protected startNew(): void { this.message.set(''); this.form.reset({ brandId: Number(this.filter()) || this.brands()[0]?.id || 0, name: '', releaseYear: null, description: '', isActive: true }); this.editing.set(null); }
   protected edit(d: DeviceAdmin): void { this.message.set(''); this.form.reset({ brandId: d.brandId, name: d.name, releaseYear: d.releaseYear, description: d.description ?? '', isActive: d.isActive }); this.editing.set(d); }
   protected cancel(): void { this.editing.set(undefined); }

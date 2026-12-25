@@ -101,6 +101,8 @@ export interface SendInvoice { email: string | null; }
 export interface StarterRequest { priceFactor: number; }
 export interface StarterPreview { fileErrors: string[]; rows: ImportRow[]; summary: ImportSummary; alreadyInCatalogue: number; totalInStarterList: number; }
 export interface BrandVisibility { brandId: number; brand: string; models: number; variants: number; visible: number; hidden: number; hiddenWithoutPrice: number; }
+export interface ApiCatalogueRequest { brands: string[]; priceFactor: number; }
+export interface ApiCataloguePreview { preview: StarterPreview; notImported: string[]; }
 export interface SetVisibility { visible: boolean; }
 
 // ----- inspection evidence: photos of the phone, the seller's ID photo, ID type and number -----

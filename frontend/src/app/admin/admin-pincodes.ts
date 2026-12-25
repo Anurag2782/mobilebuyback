@@ -43,8 +43,8 @@ import { PincodeAdmin, PincodeImportResult } from './management.models';
               <tbody>
                 @for (p of r.items; track p.id) {
                   <tr [class.off]="!p.isActive"><td><strong>{{ p.pincode }}</strong></td><td>{{ p.area || '–' }}</td><td>{{ p.isActive ? 'Yes' : 'No' }}</td>
-                    <td class="actions"><button class="btn btn--secondary btn--sm" type="button" (click)="toggle(p)">{{ p.isActive ? 'Turn off' : 'Turn on' }}</button>
-                      <button class="btn btn--danger btn--sm" type="button" (click)="remove(p)">Delete</button></td></tr>
+                    <td><div class="actions"><button class="btn btn--secondary btn--sm" type="button" (click)="toggle(p)">{{ p.isActive ? 'Turn off' : 'Turn on' }}</button>
+                      <button class="btn btn--danger btn--sm" type="button" (click)="remove(p)">Delete</button></div></td></tr>
                 }
               </tbody></table></div>
             <div class="pager">

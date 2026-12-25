@@ -30,10 +30,10 @@ import { Staff } from './management.models';
                   <td>{{ a.openPickups }}</td>
                   <td>@if (a.lastLoginAt) { {{ a.lastLoginAt | date: 'dd MMM, h:mm a' }} } @else { never }</td>
                   <td><span [class]="'badge ' + (a.isActive ? 'badge--good' : 'badge--bad')">{{ a.isActive ? 'Active' : 'Switched off' }}</span></td>
-                  <td class="actions">
+                  <td><div class="actions">
                     <button class="btn btn--secondary btn--sm" type="button" (click)="toggle(a)">{{ a.isActive ? 'Switch off' : 'Switch on' }}</button>
                     <button class="btn btn--secondary btn--sm" type="button" (click)="resetFor.set(resetFor() === a.id ? null : a.id)">New password</button>
-                  </td>
+                  </div></td>
                 </tr>
                 @if (resetFor() === a.id) {
                   <tr><td colspan="6">

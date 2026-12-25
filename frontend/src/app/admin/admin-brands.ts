@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Pager } from '../shared/pager';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { friendlyError } from '../core/api.service';
 import { notBlank } from '../core/validators';
@@ -8,7 +9,7 @@ import { BrandAdmin } from './management.models';
 
 @Component({
   selector: 'app-admin-brands',
-  imports: [ReactiveFormsModule, StateView],
+  imports: [Pager, ReactiveFormsModule, StateView],
   template: `
     <div class="head-row"><h2>Brands</h2><button type="button" class="btn btn--primary" (click)="startNew()">Add brand</button></div>
     @if (message()) { <div class="banner banner--error" role="alert">{{ message() }}</div> }
@@ -38,22 +39,36 @@ import { BrandAdmin } from './management.models';
           <div class="table-wrap"><table class="list">
             <thead><tr><th>Brand</th><th>Models</th><th>Visible</th><th></th></tr></thead>
             <tbody>
-              @for (b of brands(); track b.id) {
+              @for (b of pageItems(); track b.id) {
                 <tr [class.off]="!b.isActive">
                   <td><strong>{{ b.name }}</strong></td><td>{{ b.modelCount }}</td><td>{{ b.isActive ? 'Yes' : 'Hidden' }}</td>
-                  <td class="actions">
+                  <td><div class="actions">
                     <button type="button" class="btn btn--secondary btn--sm" (click)="edit(b)">Edit</button>
                     <button type="button" class="btn btn--danger btn--sm" (click)="remove(b)">Delete</button>
-                  </td>
+                  </div></td>
                 </tr>
               }
             </tbody></table></div>
+          <app-pager [total]="shown().length" [size]="pageSize" [(page)]="page" />
         }
       }
     }
   `,
 })
 export class AdminBrands implements OnInit {
+  protected readonly pageSize = 25;
+  protected readonly page = signal(1);
+  protected readonly search = signal('');
+  protected readonly shown = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    return q ? this.brands().filter(b => (b.name).toLowerCase().includes(q)) : this.brands();
+  });
+  protected readonly pageItems = computed(() => {
+    const last = Math.max(1, Math.ceil(this.shown().length / this.pageSize));
+    const p = Math.min(this.page(), last);
+    return this.shown().slice((p - 1) * this.pageSize, p * this.pageSize);
+  });
+  protected setSearch(v: string): void { this.search.set(v); this.page.set(1); }
   private readonly api = inject(AdminManagementApi);
   protected readonly brands = signal<BrandAdmin[]>([]);
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');

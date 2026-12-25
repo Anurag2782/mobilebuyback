@@ -96,11 +96,6 @@ public static class StarterCatalogue
 
     public static List<StarterPhone> LoadEmbedded()
     {
-        var assembly = Assembly.GetExecutingAssembly();
-        foreach (var resource in assembly.GetManifestResourceNames())
-        {
-            Console.WriteLine($"Embedded Resource: {resource}");
-        }
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException("The starter catalogue file is missing from the application.");
         using var r = new StreamReader(s);
@@ -122,7 +117,7 @@ public static class StarterCatalogue
             rows.Add(new SheetRow(n++, new[]
             {
                 p.Brand, p.Model, p.RamGb.ToString(CultureInfo.InvariantCulture), p.StorageGb.ToString(CultureInfo.InvariantCulture),
-                BuybackValue(p, todayUtc, factor).ToString("0.##", CultureInfo.InvariantCulture), p.Year.ToString(CultureInfo.InvariantCulture), "No",
+                (p.LaunchPrice <= 0 ? 0m : BuybackValue(p, todayUtc, factor)).ToString("0.##", CultureInfo.InvariantCulture), p.Year.ToString(CultureInfo.InvariantCulture), "No",
             }));
         return rows;
     }

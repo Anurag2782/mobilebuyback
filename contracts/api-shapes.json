@@ -50,6 +50,14 @@
     "optionIds": "array:number",
     "questionId": "number"
   },
+  "ApiCataloguePreview": {
+    "notImported": "array:string",
+    "preview": "object:StarterPreview"
+  },
+  "ApiCatalogueRequest": {
+    "brands": "array:string",
+    "priceFactor": "number"
+  },
   "AppliedRule": {
     "amount": "number",
     "applied": "boolean",
