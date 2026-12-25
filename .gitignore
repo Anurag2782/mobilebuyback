@@ -19,4 +19,5 @@ backups/
 .vscode/
 deploy/nginx/active/
 
-mobilebuyback-api.tar
+/mobilebuyback-api.tar
+/mobilebuyback-images.tar
