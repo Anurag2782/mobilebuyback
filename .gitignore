@@ -18,3 +18,5 @@ backups/
 .idea/
 .vscode/
 deploy/nginx/active/
+
+mobilebuyback-api.tar
