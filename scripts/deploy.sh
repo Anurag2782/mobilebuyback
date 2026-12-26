@@ -1,28 +1,75 @@
 #!/usr/bin/env bash
-# Update the live site to the code in this folder: backup -> build -> restart -> health check -> smoke test.
+# Safe deployment: backup -> preserve current images -> build -> restart -> health check -> smoke test.
+
 source "$(dirname "$0")/_common.sh"
 
-echo "==> Backing up first..."
+echo "==> Checking current images..."
+
+docker image inspect mbb-api:latest >/dev/null 2>&1 || {
+    echo "ERROR: Current API image is missing. Cannot create rollback point."
+    exit 1
+}
+
+docker image inspect mbb-web:latest >/dev/null 2>&1 || {
+    echo "ERROR: Current frontend image is missing. Cannot create rollback point."
+    exit 1
+}
+
+echo "==> Taking mandatory backup..."
+
 if ! "$ROOT/scripts/backup.sh"; then
-  echo "WARNING: the backup failed. Press Ctrl+C to stop, or Enter to continue anyway."
-  read -r _
+    echo "ERROR: Backup failed. Deployment cancelled."
+    exit 1
 fi
 
-echo "==> Remembering the current version (for rollback)..."
-docker tag mbb-api:latest mbb-api:previous 2>/dev/null || true
-docker tag mbb-web:latest mbb-web:previous 2>/dev/null || true
+echo "==> Preserving current images for rollback..."
 
-echo "==> Building and starting..."
-$COMPOSE build
-$COMPOSE up -d
+docker tag mbb-api:latest mbb-api:previous
+docker tag mbb-web:latest mbb-web:previous
 
-echo "==> Waiting for the API to become healthy..."
+echo "==> Building API and frontend..."
+
+"${COMPOSE[@]}" build api nginx
+
+echo "==> Starting updated services..."
+
+"${COMPOSE[@]}" up -d
+
+echo "==> Waiting for API health..."
+
+API_ID="$("${COMPOSE[@]}" ps -q api)"
+
+if [ -z "$API_ID" ]; then
+    echo "ERROR: API container not found."
+    "${COMPOSE[@]}" logs --tail=100 api
+    exit 1
+fi
+
+status="starting"
+
 for i in $(seq 1 40); do
-  status="$(docker inspect --format '{{.State.Health.Status}}' "$($COMPOSE ps -q api)" 2>/dev/null || echo starting)"
-  [ "$status" = "healthy" ] && break
-  sleep 3
+    status="$(docker inspect --format '{{.State.Health.Status}}' "$API_ID" 2>/dev/null || echo starting)"
+    [ "$status" = "healthy" ] && break
+    [ "$status" = "unhealthy" ] && break
+    sleep 3
 done
-echo "API health: $status"
-[ "$status" = "healthy" ] || { echo "API is not healthy. Check logs:  $COMPOSE logs --tail=100 api"; echo "To go back:  scripts/rollback.sh"; exit 1; }
 
-"$ROOT/scripts/smoke-test.sh"
+echo "API health: $status"
+
+if [ "$status" != "healthy" ]; then
+    echo "ERROR: API is not healthy."
+    "${COMPOSE[@]}" logs --tail=100 api
+    echo "Rollback command: scripts/rollback.sh"
+    exit 1
+fi
+
+echo "==> Running smoke tests..."
+
+if ! "$ROOT/scripts/smoke-test.sh"; then
+    echo "ERROR: Smoke tests failed."
+    echo "Previous images are preserved."
+    echo "To roll back, run: scripts/rollback.sh"
+    exit 1
+fi
+
+echo "Deployment completed successfully."

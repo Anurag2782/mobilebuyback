@@ -22,7 +22,9 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   api:
-    # build: ./backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     image: mbb-api:latest
     restart: unless-stopped
     depends_on:
@@ -60,7 +62,9 @@ services:
       start_period: 40s
 
   nginx:
-    # build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
     image: mbb-web:latest
     restart: unless-stopped
     depends_on: [api]
@@ -75,8 +79,6 @@ services:
       - certs:/etc/letsencrypt:ro
       - acme:/var/www/certbot:ro
     networks: [web]
-    # reload every 6 hours so renewed certificates are picked up
-    command: ["/bin/sh", "-c", "while :; do sleep 6h & wait $${!}; nginx -s reload; done & exec nginx -g 'daemon off;'"]
 
   certbot:
     image: certbot/certbot
