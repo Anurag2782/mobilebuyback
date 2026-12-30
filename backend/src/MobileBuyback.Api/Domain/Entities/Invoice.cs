@@ -26,6 +26,8 @@ public class Invoice : BaseEntity
 public class RecoveryCode : BaseEntity
 {
     public string Mobile { get; set; } = "";
+    /// <summary>The address this code was emailed to. It only shows requests that were made with this address.</summary>
+    public string Email { get; set; } = "";
     public string CodeHash { get; set; } = "";
     public DateTime ExpiresAt { get; set; }
     public int Attempts { get; set; }

@@ -1,3 +1,5 @@
+import { CustomerReportView } from '../shared/customer-report';
+import { StaffCards } from '../shared/staff-cards';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -12,7 +14,7 @@ import { InrPipe } from '../shared/inr.pipe';
 /** Customer-facing "Track my request": reference number + the mobile number used. Shows a step-by-step progress timeline. */
 @Component({
   selector: 'app-track',
-  imports: [ReactiveFormsModule, RouterLink, Icon, InrPipe, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, Icon, InrPipe, DatePipe, StaffCards, CustomerReportView],
   template: `
     <div class="container page">
       <h1>Track your request</h1>
@@ -64,9 +66,17 @@ import { InrPipe } from '../shared/inr.pipe';
                 <dl class="kv"><dt>Status</dt><dd>{{ p.status }}</dd><dt>When</dt><dd>{{ p.when }}</dd><dt>Address</dt><dd>{{ p.addressLine }}, {{ p.pincode }}</dd></dl>
               </section>
             }
+            @if (r.people?.length) {
+              <section class="card">
+                <h3>Who will handle your phone</h3>
+                <app-staff-cards [people]="r.people" />
+                <p class="muted small">Check the ID card before handing over your phone.</p>
+              </section>
+            }
+            <app-customer-report audience="customer" [reference]="r.reference" [mobile]="form.getRawValue().mobile" />
             <section class="card">
               <h3>Need help?</h3>
-              <p class="muted small" style="margin:0 0 .5rem">Contact the shop and quote your reference number.</p>
+              <p class="muted small" style="margin:0 0 .5rem">Contact the store and quote your reference number.</p>
               <p style="margin:0"><strong>{{ r.shopName }}</strong><br />{{ r.shopAddress }}<br /><a [href]="'tel:' + r.shopPhone">{{ r.shopPhone }}</a></p>
             </section>
           </div>

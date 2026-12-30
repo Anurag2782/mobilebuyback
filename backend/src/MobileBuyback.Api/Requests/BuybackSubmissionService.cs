@@ -20,9 +20,9 @@ public class ShopOptions
     /// <summary>Optional. Printed on the bill when set.</summary>
     public string Gstin { get; set; } = "";
     public string PickupNextSteps { get; set; } =
-        "We have received your pickup request. The shop will call you to confirm the date and time. Please keep your phone, its charger and a valid ID ready.";
+        "We have received your pickup request. The store will call you to confirm the date and time. Please keep your phone, its charger and a valid ID ready.";
     public string NextSteps { get; set; } =
-        "Please visit the shop with your phone, charger and a valid ID, or call the shop. Quote this reference number.";
+        "Please visit the store with your phone, charger and a valid ID, or call the store. Quote this reference number.";
 }
 
 public static class ConsentTerms { public const string CurrentVersion = "2026-06-v1"; }
@@ -39,7 +39,9 @@ public class BuybackSubmissionService(
         var errors = results.Select(r => r.ErrorMessage ?? "Invalid value.").ToList();
         if (!p.ConsentAccepted) errors.Add("You must accept the estimate and inspection terms.");
         if (!MobileNumber.TryNormalize(p.Mobile, out _)) errors.Add("Enter a valid 10-digit Indian mobile number.");
-        if (!MobileBuyback.Api.Notifications.EmailAddress.TryNormalize(p.Email, out _)) errors.Add("Enter a valid email address. We send your reference number and your bill there.");
+        if (!string.IsNullOrWhiteSpace(p.Email) && !MobileBuyback.Api.Notifications.EmailAddress.TryNormalize(p.Email, out _)) errors.Add("Enter a valid email address, or leave it empty.");
+        if (p.Payee is { } pay) errors.AddRange(MobileBuyback.Api.Quotes.PayeeRules.Validate(pay.Method, (pay.Name ?? "").Trim(), (pay.UpiId ?? "").Trim(),
+            (pay.AccountNumber ?? "").Trim(), (pay.Ifsc ?? "").Trim().ToUpperInvariant()));
         return errors;
     }
 
@@ -55,7 +57,7 @@ public class BuybackSubmissionService(
         var result = quote.Result;
         if (result.Outcome == QuoteOutcome.Ineligible || result.FinalEstimate is null)
             throw new ApiException(422, "Cannot be submitted",
-                "The shop cannot buy this phone with the selected condition.",
+                "The store cannot buy this phone with the selected condition.",
                 extensions: new Dictionary<string, object?> { ["reasons"] = result.IneligibleReasons });
 
         if (p.ExpectedEstimate is { } expected && expected != result.FinalEstimate)
@@ -65,6 +67,8 @@ public class BuybackSubmissionService(
 
         // Validate photos BEFORE saving anything.
         var uploads = uploadOptions.Value;
+        if (photos.Count < uploads.MinCustomerPhotos)
+            throw ApiException.Validation("photos", $"Add at least {uploads.MinCustomerPhotos} photos of the phone (front and back).");
         var checks = new List<PhotoCheck>();
         foreach (var f in photos)
         {
@@ -92,7 +96,12 @@ public class BuybackSubmissionService(
                 Reference = reference,
                 CustomerName = p.CustomerName.Trim(),
                 CustomerMobile = mobile,
-                CustomerEmail = customerEmail,
+                CustomerEmail = string.IsNullOrEmpty(customerEmail) ? null : customerEmail,
+                PayeeMethod = p.Payee?.Method,
+                PayeeName = p.Payee?.Name?.Trim(),
+                PayeeUpiId = p.Payee?.Method == PaymentMethod.Upi ? p.Payee.UpiId?.Trim() : null,
+                PayeeAccount = p.Payee?.Method == PaymentMethod.BankTransfer ? p.Payee.AccountNumber?.Trim() : null,
+                PayeeIfsc = p.Payee?.Method == PaymentMethod.BankTransfer ? p.Payee.Ifsc?.Trim().ToUpperInvariant() : null,
                 City = p.City.Trim(),
                 DeviceVariantId = quote.VariantId,
                 EstimatedAmount = result.FinalEstimate.Value,
@@ -117,7 +126,7 @@ public class BuybackSubmissionService(
 
             var shop = shopOptions.Value;
             // Email the reference number so a forgotten one can always be found (queued: never slows the customer down).
-            emailQueue.Enqueue(MobileBuyback.Api.Notifications.EmailTemplates.RequestReceived(customerEmail, shop.Name, reference,
+            if (request.CustomerEmail is not null) emailQueue.Enqueue(MobileBuyback.Api.Notifications.EmailTemplates.RequestReceived(customerEmail, shop.Name, reference,
                 $"{quote.Brand} {quote.Model}", emailOptions.Value.Link("/track?reference=" + reference)));
             return new SubmissionResponse(reference, token, $"{quote.Brand} {quote.Model} ({quote.RamGb}GB/{quote.StorageGb}GB)",
                 result.FinalEstimate.Value, result.Outcome, result.Warnings, result.Disclaimer, booking is null ? shop.NextSteps : shop.PickupNextSteps,

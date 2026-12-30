@@ -7,6 +7,8 @@ public class UploadOptions
     public const string SectionName = "Uploads";
     public string Path { get; set; } = "/app/uploads";
     public int MaxFiles { get; set; } = 5;
+    /// <summary>Photos a customer must add before the request can be sent.</summary>
+    public int MinCustomerPhotos { get; set; } = 2;
     public long MaxFileSizeBytes { get; set; } = 5 * 1024 * 1024;
 }
 

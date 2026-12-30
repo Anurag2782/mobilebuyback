@@ -1,3 +1,5 @@
+import { AgentArrival } from './agent-arrival';
+import { CustomerReportView } from '../shared/customer-report';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +18,7 @@ import { InspectionPanel } from './inspection-panel';
  */
 @Component({
   selector: 'app-agent-pickups',
-  imports: [FormsModule, StateView, DatePipe, InspectionPanel, AgentSalePanel],
+  imports: [FormsModule, StateView, DatePipe, InspectionPanel, AgentSalePanel, AgentArrival, CustomerReportView],
   template: `
     <h1>My pickups</h1>
     <p class="muted">Hello {{ name() }}. These are the phones you have to collect.</p>
@@ -43,12 +45,15 @@ import { InspectionPanel } from './inspection-panel';
             <p class="agent-card__device">{{ x.device }} <span class="muted small">· {{ x.reference }}</span></p>
             <p class="agent-card__addr">{{ x.pickup.addressLine }}<br />Pincode {{ x.pickup.pincode }}@if (x.pickup.landmark) { · {{ x.pickup.landmark }} }</p>
             <div class="agent-card__buttons">
-              <a class="btn btn--primary btn--lg" [href]="'tel:' + x.customerMobile">Call {{ x.customerMobile }}</a>
+              @if (x.customerMobile) { <a class="btn btn--primary btn--lg" [href]="'tel:' + x.customerMobile">Call {{ x.customerMobile }}</a> }
+              @else { <span class="muted small">Customer's number is hidden after inspection. Ask the store if you need it.</span> }
               <a class="btn btn--secondary btn--lg" [href]="maps(x)" target="_blank" rel="noopener noreferrer">Open in Maps</a>
             </div>
             @if (x.pickup.adminNote) { <p class="muted small">Owner's note: {{ x.pickup.adminNote }}</p> }
 
             @if (x.pickup.status === 'Requested' || x.pickup.status === 'Confirmed' || x.pickup.status === 'Completed') {
+              @if (x.pickup.status !== 'Completed') { <app-agent-arrival [pickupId]="x.pickup.id" [arrived]="x.arrived" (reachedNow)="inspOpen.set(x.pickup.id)" /> }
+              <app-customer-report audience="agent" [id]="x.pickup.id" />
               <details class="insp-box" [open]="inspOpen() === x.pickup.id" (toggle)="toggleInsp(x.pickup.id, $any($event.target).open)">
                 <summary>1. Inspect the phone &amp; check the answers</summary>
                 @if (inspOpen() === x.pickup.id) { <app-inspection-panel mode="agent" [id]="x.pickup.id" /> }

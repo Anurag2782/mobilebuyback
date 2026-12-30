@@ -8,7 +8,7 @@ namespace MobileBuyback.Api.Data;
 /// <summary>
 /// Idempotent startup seeding. Safe to run on every start: it only inserts what is missing.
 /// ALL PRICES AND PERCENTAGES HERE ARE ILLUSTRATIVE SAMPLES, NOT REAL MARKET PRICES.
-/// The shop owner must review and replace them in the admin dashboard before going live.
+/// The store owner must review and replace them in the admin dashboard before going live.
 /// </summary>
 public static class DbSeeder
 {
@@ -21,10 +21,11 @@ public static class DbSeeder
         if (!await db.PricingSettings.AnyAsync(ct)) db.PricingSettings.Add(new PricingSettings());
         if (!await db.PickupSettings.AnyAsync(ct)) db.PickupSettings.Add(new PickupSettings());
         if (!await db.ConditionQuestions.AnyAsync(ct)) await SeedQuestionsAndRulesAsync(db, ct);
+        await EnsureModelQuestionsAsync(db, ct);
         if (cfg.GetValue<bool>("Seed:SampleCatalogue") && !await db.Brands.AnyAsync(ct)) SeedSampleCatalogue(db);
         if (cfg.GetValue<bool>("Seed:SampleCatalogue") && !await db.ServiceablePincodes.AnyAsync(ct))
         {
-            // ILLUSTRATIVE sample service area. The shop owner replaces this list in the admin dashboard.
+            // ILLUSTRATIVE sample service area. The store owner replaces this list in the admin dashboard.
             db.ServiceablePincodes.AddRange(new ServiceablePincode { Pincode = "244901", Area = "Rampur (sample)" },
                 new ServiceablePincode { Pincode = "110001", Area = "New Delhi (sample)" }, new ServiceablePincode { Pincode = "226001", Area = "Lucknow (sample)" });
         }
@@ -42,10 +43,33 @@ public static class DbSeeder
             return;
         }
         if (password.Length < 10) throw new InvalidOperationException("AdminSeed:Password must be at least 10 characters.");
-        var admin = new AdminUser { Email = email.Trim(), NormalizedEmail = email.Trim().ToLowerInvariant(), DisplayName = "Shop Owner" };
+        var admin = new AdminUser { Email = email.Trim(), NormalizedEmail = email.Trim().ToLowerInvariant(), DisplayName = "Store Owner" };
         admin.PasswordHash = hasher.Hash(admin, password);
         db.AdminUsers.Add(admin);
         logger.LogInformation("Created initial admin user {Email}. Change the password after first login.", admin.Email);
+    }
+
+    /// <summary>Added switched off, with no price rules: the owner sets prices and turns them on.</summary>
+    private static async Task EnsureModelQuestionsAsync(AppDbContext db, CancellationToken ct)
+    {
+        if (!await db.ConditionQuestions.AnyAsync(ct)) return;
+        var wanted = new[]
+        {
+            (Code: "fold_inner_screen", Text: "What is the condition of the inner (folding) screen?", Models: "Fold, Flip",
+                Options: new[] { "No marks or defects", "Visible crease or light scratches", "Lines, spots or dead pixels", "Cracked or not working" }),
+            (Code: "s_pen", Text: "What is the condition of the S Pen?", Models: "Ultra, Note",
+                Options: new[] { "Present and working", "Present but not working", "Missing" }),
+        };
+        var order = await db.ConditionQuestions.MaxAsync(q => q.SortOrder, ct);
+        foreach (var w in wanted)
+        {
+            if (await db.ConditionQuestions.AnyAsync(q => q.Code == w.Code, ct)) continue;
+            var q = new ConditionQuestion { Code = w.Code, Text = w.Text, Category = QuestionCategory.Other, SelectionType = SelectionType.Single,
+                IsRequired = false, IsActive = false, SortOrder = ++order, ModelKeywords = w.Models };
+            for (var n = 0; n < w.Options.Length; n++) q.Options.Add(new ConditionOption { Code = "o" + (n + 1), Label = w.Options[n], SortOrder = n + 1 });
+            db.ConditionQuestions.Add(q);
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     private static async Task SeedQuestionsAndRulesAsync(AppDbContext db, CancellationToken ct)
@@ -53,7 +77,7 @@ public static class DbSeeder
         var P = ValueKind.Percentage; var F = ValueKind.Fixed;
         var qs = new List<(string Code, string Text, string? Help, QuestionCategory Cat, SelectionType Sel, bool Req, Opt[] Opts)>
         {
-            ("screen", "What is the condition of the screen?", "Look at the screen with the display on.", QuestionCategory.Screen, SelectionType.Single, true, new[]
+            ("screen", "What is the condition of the screen?", "Look at the screen with the display on.", QuestionCategory.Screen, SelectionType.Multiple, true, new[]
             {
                 new Opt("excellent", "Excellent - no scratches"),
                 new Opt("minor_scratches", "Minor scratches", RuleKind.Deduction, P, 3),
@@ -63,7 +87,7 @@ public static class DbSeeder
                 new Opt("touch_issue", "Touch not working properly", RuleKind.Deduction, P, 25, "display"),
                 new Opt("not_working", "Display not working", RuleKind.Deduction, P, 40, "display"),
             }),
-            ("body", "What is the condition of the body and frame?", null, QuestionCategory.Body, SelectionType.Single, true, new[]
+            ("body", "What is the condition of the body and frame?", null, QuestionCategory.Body, SelectionType.Multiple, true, new[]
             {
                 new Opt("excellent", "Excellent"),
                 new Opt("minor_scratches", "Minor scratches", RuleKind.Deduction, P, 2),
@@ -77,12 +101,12 @@ public static class DbSeeder
                 new Opt("good", "Good - lasts a full day"),
                 new Opt("moderate", "Moderate degradation", RuleKind.Deduction, P, 5),
                 new Opt("poor", "Poor backup", RuleKind.Deduction, P, 10),
-                new Opt("swollen", "Swollen battery", RuleKind.ManualReview, Message: "A swollen battery is a safety risk. The shop must inspect the phone before quoting."),
+                new Opt("swollen", "Swollen battery", RuleKind.ManualReview, Message: "A swollen battery is a safety risk. The store must inspect the phone before quoting."),
                 new Opt("unknown", "I don't know", RuleKind.Deduction, P, 3),
             }),
             ("functional_issues", "Which of these do NOT work properly?", "Select all that apply. Leave empty if everything works.", QuestionCategory.Functionality, SelectionType.Multiple, false, new[]
             {
-                new Opt("power_boot", "Phone does not power on / boot", RuleKind.ManualReview, Message: "A phone that does not power on needs shop inspection."),
+                new Opt("power_boot", "Phone does not power on / boot", RuleKind.ManualReview, Message: "A phone that does not power on needs store inspection."),
                 new Opt("touchscreen", "Touchscreen", RuleKind.Deduction, P, 25, "display"),
                 new Opt("front_camera", "Front camera", RuleKind.Deduction, P, 3),
                 new Opt("rear_camera", "Rear camera", RuleKind.Deduction, P, 5),
@@ -115,7 +139,7 @@ public static class DbSeeder
             {
                 new Opt("none", "No"),
                 new Opt("minor", "Minor exposure, works normally", RuleKind.ManualReview, Message: "Possible water exposure must be checked in person."),
-                new Opt("severe", "Yes, severe damage", RuleKind.Ineligible, Message: "The shop cannot buy phones with severe water damage."),
+                new Opt("severe", "Yes, severe damage", RuleKind.Ineligible, Message: "The store cannot buy phones with severe water damage."),
             }),
             ("warranty_status", "What is the warranty status?", null, QuestionCategory.Warranty, SelectionType.Single, true, new[]
             {
@@ -132,14 +156,14 @@ public static class DbSeeder
                 new Opt("original_box", "Original box", RuleKind.Bonus, F, 300),
                 new Opt("original_charger", "Original charger", RuleKind.Bonus, F, 200),
             }),
-            ("eligibility", "Do any of these apply to the phone?", "The shop needs to be sure it can legally buy the phone.", QuestionCategory.Eligibility, SelectionType.Multiple, false, new[]
+            ("eligibility", "Do any of these apply to the phone?", "The store needs to be sure it can legally buy the phone.", QuestionCategory.Eligibility, SelectionType.Multiple, false, new[]
             {
-                new Opt("icloud_lock", "iCloud / Activation Lock is on", RuleKind.Ineligible, Message: "The shop cannot buy a phone with an active iCloud lock. Remove the lock and try again."),
-                new Opt("frp_lock", "Google account (FRP) lock is on", RuleKind.Ineligible, Message: "The shop cannot buy a phone with an active Google lock. Remove the account and try again."),
+                new Opt("icloud_lock", "iCloud / Activation Lock is on", RuleKind.Ineligible, Message: "The store cannot buy a phone with an active iCloud lock. Remove the lock and try again."),
+                new Opt("frp_lock", "Google account (FRP) lock is on", RuleKind.Ineligible, Message: "The store cannot buy a phone with an active Google lock. Remove the account and try again."),
                 new Opt("mdm_lock", "Company / MDM managed phone", RuleKind.Ineligible, Message: "Company-managed phones cannot be bought."),
-                new Opt("ownership_unclear", "I am not the original owner / no bill", RuleKind.ManualReview, Message: "The shop must verify ownership before making an offer."),
+                new Opt("ownership_unclear", "I am not the original owner / no bill", RuleKind.ManualReview, Message: "The store must verify ownership before making an offer."),
                 new Opt("imei_mismatch", "IMEI on phone and box do not match", RuleKind.ManualReview, Message: "An IMEI mismatch must be checked in person."),
-                new Opt("suspected_stolen", "Phone may be lost or stolen", RuleKind.Ineligible, Message: "The shop cannot buy a phone that may be lost or stolen."),
+                new Opt("suspected_stolen", "Phone may be lost or stolen", RuleKind.Ineligible, Message: "The store cannot buy a phone that may be lost or stolen."),
             }),
         };
 

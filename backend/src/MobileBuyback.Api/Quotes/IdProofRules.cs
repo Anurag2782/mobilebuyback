@@ -82,7 +82,7 @@ public static class IdProofRules
         var t = (type ?? "").Trim(); var n = (number ?? "").Trim();
         if (t.Length == 0 && n.Length == 0) return errors;
         if (t.Length == 0) { errors.Add("Choose the ID type."); return errors; }
-        if (!allowedTypes.Contains(t, StringComparer.OrdinalIgnoreCase)) { errors.Add("This ID type is not accepted by the shop."); return errors; }
+        if (!allowedTypes.Contains(t, StringComparer.OrdinalIgnoreCase)) { errors.Add("This ID type is not accepted by the store."); return errors; }
         if (n.Length > 0) { var p = NumberProblem(t, n); if (p is not null) errors.Add(p); }
         return errors;
     }

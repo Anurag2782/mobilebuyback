@@ -1,3 +1,8 @@
+import { CustomerReportView } from '../shared/customer-report';
+import { CloseLeadBox } from './close-lead';
+import { StaffCards } from '../shared/staff-cards';
+import { StaffProfile } from '../core/api.models';
+import { OpsApi } from './ops-api';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,7 +22,7 @@ import { statusClass, statusLabel } from './status';
 
 @Component({
   selector: 'app-admin-request-detail',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, InrPipe, StateView, OfferPanel, StatusPanel, PaymentPanel, PickupPanel, InspectionPanel, InvoicePanel],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, InrPipe, StateView, OfferPanel, StatusPanel, PaymentPanel, PickupPanel, InspectionPanel, InvoicePanel, StaffCards, CustomerReportView, CloseLeadBox],
   template: `
     <a routerLink="/admin/requests" class="back">← All requests</a>
     @switch (state()) {
@@ -35,6 +40,16 @@ import { statusClass, statusLabel } from './status';
             <p>{{ nextStep(r.status) }}</p>
             <a class="btn btn--primary" [href]="'tel:' + r.customerMobile">Call customer</a>
           </div>
+
+          @if (people().length) {
+            <section class="card">
+              <h2>Who is handling this</h2>
+              <app-staff-cards [people]="people()" />
+            </section>
+          }
+
+          <app-customer-report audience="admin" [id]="r.id" />
+          @if (r.status !== 'Completed' && r.status !== 'Cancelled') { <app-close-lead [requestId]="r.id" (closed)="reload()" /> }
 
           <section class="card">
             <h2>Customer</h2>
@@ -73,7 +88,7 @@ import { statusClass, statusLabel } from './status';
           </section>
 
           @if (r.pickup; as pk) { <app-pickup-panel [pickup]="pk" (changed)="reload()" /> }
-          <app-inspection-panel mode="admin" [id]="r.id" (changed)="reload()" />
+          <app-inspection-panel mode="admin" [id]="r.id" [status]="r.status" (changed)="reload()" />
           @if (r.status === 'Completed') { <app-invoice-panel [requestId]="r.id" [status]="r.status" (changed)="reload()" /> }
           <app-offer-panel [detail]="r" (updated)="onUpdated($event)" />
           <app-status-panel [detail]="r" (updated)="onUpdated($event)" />
@@ -140,6 +155,9 @@ export class AdminRequestDetail implements OnInit {
   private readonly api = inject(AdminApi);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly d = signal<RequestDetail | null>(null);
+  private readonly ops = inject(OpsApi);
+  protected readonly people = signal<StaffProfile[]>([]);
+  private loadPeople(): void { this.ops.people(Number(this.id())).subscribe({ next: p => this.people.set(p ?? []), error: () => undefined }); }
   protected readonly state = signal<'loading' | 'error' | 'ready'>('loading');
   protected readonly error = signal('');
   protected readonly photoUrls = signal<Record<number, string>>({});
@@ -164,6 +182,7 @@ export class AdminRequestDetail implements OnInit {
         this.d.set(r);
         this.notes.setValue(r.internalNotes ?? '');
         this.state.set('ready');
+        this.loadPeople();
         r.photos.forEach(p => this.api.photo(r.id, p.id).subscribe({
           next: blob => this.photoUrls.update(m => ({ ...m, [p.id]: URL.createObjectURL(blob) })),
         }));
@@ -173,7 +192,7 @@ export class AdminRequestDetail implements OnInit {
   }
 
   /** The pickup panel changed something: fetch the fresh data quietly (no loading flicker). */
-  protected reload(): void { this.api.request(Number(this.id())).subscribe(r => this.d.set(r)); }
+  protected reload(): void { this.api.request(Number(this.id())).subscribe(r => this.d.set(r)); this.loadPeople(); }
 
   /** A panel changed the request: show the fresh data (offer, status, history, payments). */
   protected onUpdated(fresh: RequestDetail): void { this.d.set(fresh); }

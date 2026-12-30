@@ -33,7 +33,23 @@ public class AdminPricingService(AppDbContext db, TimeProvider time)
         new(q.Id, q.Code, q.Text, q.HelpText, q.Category, q.SelectionType, q.IsRequired, q.IsActive, q.SortOrder,
             q.Options.OrderBy(o => o.SortOrder).ThenBy(o => o.Id)
                 .Select(o => new OptionAdminDto(o.Id, o.ConditionQuestionId, o.Code, o.Label, o.Description, o.IsActive, o.SortOrder,
-                    counts.TryGetValue(o.Id, out var c) ? c : 0)).ToList());
+                    counts.TryGetValue(o.Id, out var c) ? c : 0)).ToList(), q.ShowWhenOptionId, q.ModelKeywords);
+
+    private async Task CheckFollowUpAsync(int? questionId, int optionId, CancellationToken ct)
+    {
+        // Walk up the chain of parents: it must end, and must never come back to this question.
+        var seen = new HashSet<int>();
+        int? next = optionId;
+        while (next is { } o)
+        {
+            var parent = await db.ConditionOptions.AsNoTracking().Where(x => x.Id == o)
+                .Select(x => new { x.ConditionQuestionId, x.Question!.ShowWhenOptionId }).FirstOrDefaultAsync(ct)
+                ?? throw ApiException.Validation("showWhenOptionId", "That answer no longer exists.");
+            if (parent.ConditionQuestionId == questionId || !seen.Add(parent.ConditionQuestionId))
+                throw ApiException.Validation("showWhenOptionId", "A question cannot depend on its own answers, directly or through other questions.");
+            next = parent.ShowWhenOptionId;
+        }
+    }
 
     public async Task<QuestionAdminDto> SaveQuestionAsync(int? id, SaveQuestionRequest req, CancellationToken ct)
     {
@@ -48,6 +64,9 @@ public class AdminPricingService(AppDbContext db, TimeProvider time)
         }
         else q = await db.ConditionQuestions.Include(x => x.Options).FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw ApiException.NotFound("Question");
 
+        if (req.ShowWhenOptionId is { } parent) await CheckFollowUpAsync(id, parent, ct);
+        q.ShowWhenOptionId = req.ShowWhenOptionId;
+        q.ModelKeywords = string.IsNullOrWhiteSpace(req.ModelKeywords) ? null : req.ModelKeywords.Trim();
         q.Text = req.Text.Trim(); q.HelpText = string.IsNullOrWhiteSpace(req.HelpText) ? null : req.HelpText.Trim();
         q.Category = req.Category; q.SelectionType = req.SelectionType; q.IsRequired = req.IsRequired; q.IsActive = req.IsActive; q.SortOrder = req.SortOrder;
         await db.SaveChangesAsync(ct);

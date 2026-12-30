@@ -60,7 +60,7 @@ public class PickupAssignmentService(AppDbContext db, TimeProvider time)
 
     // ---------------- agent (sees ONLY their own pickups) ----------------
     private record Row(PickupBooking B, int RequestId, string Reference, string CustomerName, string CustomerMobile,
-        string Brand, string Model, int RamGb, int StorageGb, RequestStatus Status, bool InspectionDone);
+        string Brand, string Model, int RamGb, int StorageGb, RequestStatus Status, bool InspectionDone, bool HideMobile);
 
     /// <summary>"open" = assigned to me and not finished; "done" = the 30 most recent I collected.</summary>
     public async Task<IReadOnlyList<AgentPickupDto>> ListForAgentAsync(int agentId, bool done, CancellationToken ct)
@@ -72,11 +72,11 @@ public class PickupAssignmentService(AppDbContext db, TimeProvider time)
                 .OrderBy(b => b.ConfirmedDate ?? b.PreferredDate).ThenBy(b => b.ConfirmedSlot ?? b.PreferredSlot).ThenBy(b => b.Id);
         var rows = await q.Select(b => new Row(b, b.BuybackRequestId, b.BuybackRequest!.Reference, b.BuybackRequest.CustomerName, b.BuybackRequest.CustomerMobile,
             b.BuybackRequest.QuoteSnapshot!.BrandName, b.BuybackRequest.QuoteSnapshot.ModelName, b.BuybackRequest.QuoteSnapshot.RamGb, b.BuybackRequest.QuoteSnapshot.StorageGb,
-            b.BuybackRequest.Status, b.BuybackRequest.InspectionCompletedAt != null)).ToListAsync(ct);
+            b.BuybackRequest.Status, b.BuybackRequest.InspectionCompletedAt != null, b.BuybackRequest.FirstInspectedAt != null || b.Status == PickupStatus.Completed)).ToListAsync(ct);
         var canBuy = (await db.InspectionSettings.AsNoTracking().Select(x => (bool?)x.AgentCanBuy).FirstOrDefaultAsync(ct)) ?? true;
-        return rows.Select(r => new AgentPickupDto(PickupService.ToInfo(r.B), r.RequestId, r.Reference, r.CustomerName, r.CustomerMobile,
+        return rows.Select(r => new AgentPickupDto(PickupService.ToInfo(r.B), r.RequestId, r.Reference, r.CustomerName, r.HideMobile ? "" : r.CustomerMobile,
             $"{r.Brand} {r.Model} {r.RamGb}/{r.StorageGb}GB", r.Status, r.InspectionDone,
-            r.B.Status is PickupStatus.Requested or PickupStatus.Confirmed ? AssignmentRules.ValidateCollect(r.B.Status, r.Status, r.InspectionDone, canBuy).FirstOrDefault() : null)).ToList();
+            r.B.Status is PickupStatus.Requested or PickupStatus.Confirmed ? AssignmentRules.ValidateCollect(r.B.Status, r.Status, r.InspectionDone, canBuy).FirstOrDefault() : null, r.B.ArrivedAt != null)).ToList();
     }
 
     /// <summary>The request behind one of THIS agent's own pickups (for the inspection screen). Anything else is a 404.</summary>

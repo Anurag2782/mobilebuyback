@@ -5,7 +5,7 @@ import { AdminManagementApi } from './admin-management-api';
 import { AdminBrands } from './admin-brands';
 import { BrandAdmin } from './management.models';
 
-const brand = (o: Partial<BrandAdmin> = {}): BrandAdmin => ({ id: 1, name: 'Apple', slug: 'apple', isActive: true, sortOrder: 1, modelCount: 3, ...o });
+const brand = (o: Partial<BrandAdmin> = {}): BrandAdmin => ({ id: 1, name: 'Apple', slug: 'apple', isActive: true, imageUrl: null, sortOrder: 1, modelCount: 3, ...o });
 
 async function setup(brands: BrandAdmin[], extra: Record<string, unknown> = {}) {
   const api = { brands: vi.fn(() => of(brands)), saveBrand: vi.fn(() => of(brand())), deleteBrand: vi.fn(() => of(undefined)), ...extra };

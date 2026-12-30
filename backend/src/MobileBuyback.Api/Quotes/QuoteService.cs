@@ -28,22 +28,28 @@ public class QuoteService(AppDbContext db, TimeProvider time)
 
         if (variant.BaseBuybackValue <= 0)
             throw new ApiException(422, "Price unavailable",
-                "This phone is not being bought online right now. Please contact the shop.");
+                "This phone is not being bought online right now. Please contact the store.");
 
         // Active questions with their active options only.
         var questions = (await db.ConditionQuestions.AsNoTracking().Where(q => q.IsActive)
                 .Include(q => q.Options).OrderBy(q => q.SortOrder).ToListAsync(ct))
+            .Where(q => AnswerValidator.AppliesToModel(q.ModelKeywords, variant.DeviceModel!.Name))
             .Select(q => (Question: q, Options: q.Options.Where(o => o.IsActive).ToList()))
             .ToList();
 
         var defs = questions
             .Select(x => new QuestionDef(x.Question.Id, x.Question.Code, x.Question.Text, x.Question.SelectionType,
-                x.Question.IsRequired, x.Options.Select(o => o.Id).ToList()))
+                x.Question.IsRequired, x.Options.Select(o => o.Id).ToList(), x.Question.ShowWhenOptionId))
             .ToList();
 
         var distinctIds = optionIds.Distinct().ToList();
         var problems = AnswerValidator.Validate(defs, distinctIds, enforceRequired: false);   // nothing is compulsory online
         if (problems.Count > 0) throw ApiException.Validation("optionIds", problems.ToArray());
+
+        // Answers to follow-up questions that no longer apply do not count.
+        var visible = AnswerValidator.VisibleQuestions(defs, distinctIds);
+        var hidden = defs.Where(d => !visible.Contains(d.Id)).SelectMany(d => d.OptionIds).ToHashSet();
+        distinctIds = distinctIds.Where(id => !hidden.Contains(id)).ToList();
 
         var selected = questions
             .SelectMany(x => x.Options.Where(o => distinctIds.Contains(o.Id))
@@ -66,13 +72,13 @@ public class QuoteService(AppDbContext db, TimeProvider time)
         var result = ValuationEngine.Calculate(request, rules, settings);
 
         // Skipped questions are fine: the estimate simply starts from the base price and is flagged for physical inspection.
-        var askable = defs.Where(d => d.OptionIds.Count > 0).ToList();
+        var askable = defs.Where(d => d.OptionIds.Count > 0 && visible.Contains(d.Id)).ToList();
         var skipped = askable.Count(d => !d.OptionIds.Any(distinctIds.Contains));
         if (skipped > 0 && result.Outcome != QuoteOutcome.Ineligible)
         {
             var note = skipped == askable.Count
-                ? "You did not answer any condition questions, so this estimate is the base price. The shop will check your phone and make the final offer after inspection."
-                : $"{skipped} question(s) were skipped. The shop will check them when it inspects your phone.";
+                ? "You did not answer any condition questions, so this estimate is the base price. The store will check your phone and make the final offer after inspection."
+                : $"{skipped} question(s) were skipped. The store will check them when it inspects your phone.";
             result = result with { Outcome = QuoteOutcome.ManualReviewRequired, Warnings = result.Warnings.Append(note).ToList() };
         }
 

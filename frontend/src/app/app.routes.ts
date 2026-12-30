@@ -14,8 +14,10 @@ export const routes: Routes = [
   { path: 'track', title: 'Track your request', loadComponent: () => import('./pages/track').then(m => m.Track) },
   { path: 'terms', title: 'Terms and privacy', loadComponent: () => import('./pages/legal').then(m => m.Legal) },
   { path: 'admin', loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES) },
-  { path: '**', title: 'Not found', loadComponent: () => import('./pages/not-found').then(m => m.NotFound) },
   { path: 'track/recover', title: 'Find my reference number', loadComponent: () => import('./pages/recover').then(m => m.Recover) },
   { path: 'bill/:token', title: 'Your bill', loadComponent: () => import('./pages/bill').then(m => m.Bill) },
   { path: 'bill', title: 'Your bill', loadComponent: () => import('./pages/bill').then(m => m.Bill) },
+  { path: 'enquiry/:type', title: 'Enquiry form', loadComponent: () => import('./pages/enquiry').then(m => m.EnquiryPage) },
+  // Keep this last: it matches every address.
+  { path: '**', title: 'Not found', loadComponent: () => import('./pages/not-found').then(m => m.NotFound) },
 ];

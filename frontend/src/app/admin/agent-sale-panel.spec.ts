@@ -2,6 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AdminManagementApi } from './admin-management-api';
 import { AgentSalePanel } from './agent-sale-panel';
+import { AgentBuy } from './agent-id-proof';
+import { Component, input } from '@angular/core';
+
+/** The ID and payment step has its own requests; these tests cover the sale panel itself. */
+@Component({ selector: 'app-agent-buy', template: '' })
+class NoBuyStep { readonly pickupId = input.required<number>(); }
 import { AgentSale } from './management.models';
 
 const sale = (o: Partial<AgentSale> = {}): AgentSale => ({
@@ -16,6 +22,7 @@ async function setup(first: AgentSale, extra: Record<string, unknown> = {}) {
     agentSaleStatus: vi.fn(() => of(sale({ status: 'Accepted', finalOfferAmount: 14200 }))), agentSalePayment: vi.fn(() => of(sale({ status: 'Accepted', finalOfferAmount: 14200, totalPaid: 14200 }))),
     agentSaleBill: vi.fn(() => of(sale({ status: 'Completed', billNumber: 'MB/2026-27/00001', billEmailed: true }))), ...extra,
   };
+  TestBed.overrideComponent(AgentSalePanel, { remove: { imports: [AgentBuy] }, add: { imports: [NoBuyStep] } });
   await TestBed.configureTestingModule({ imports: [AgentSalePanel], providers: [{ provide: AdminManagementApi, useValue: stub }] }).compileComponents();
   const f = TestBed.createComponent(AgentSalePanel);
   f.componentRef.setInput('pickupId', 5);

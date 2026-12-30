@@ -4,7 +4,7 @@ import { AdminManagementApi } from './admin-management-api';
 import { AdminQuestions } from './admin-questions';
 import { QuestionAdmin } from './management.models';
 
-const question: QuestionAdmin = { id: 3, code: 'screen', text: 'Screen condition?', helpText: null, category: 'Screen', selectionType: 'Single', isRequired: true, isActive: true, sortOrder: 1,
+const question: QuestionAdmin = { id: 3, code: 'screen', text: 'Screen condition?', helpText: null, category: 'Screen', selectionType: 'Single', showWhenOptionId: null, modelKeywords: null, isRequired: true, isActive: true, sortOrder: 1,
   options: [{ id: 11, questionId: 3, code: 'minor', label: 'Minor scratches', description: null, isActive: true, sortOrder: 1, ruleCount: 2 }, { id: 12, questionId: 3, code: 'old', label: 'Old answer', description: null, isActive: false, sortOrder: 2, ruleCount: 0 }] };
 
 async function setup() {
@@ -57,6 +57,6 @@ describe('AdminQuestions', () => {
     await click('Add question');
     await type('text', 'Is the back glass cracked?');
     await submit();
-    expect(api.saveQuestion).toHaveBeenCalledWith(null, expect.objectContaining({ text: 'Is the back glass cracked?', selectionType: 'Single', isRequired: true }));
+    expect(api.saveQuestion).toHaveBeenCalledWith(null, expect.objectContaining({ text: 'Is the back glass cracked?', selectionType: 'Single', showWhenOptionId: null, modelKeywords: '', isRequired: true }));
   });
 });

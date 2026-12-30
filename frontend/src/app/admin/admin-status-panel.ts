@@ -9,7 +9,7 @@ const NEEDS_REASON: RequestStatus[] = ['Rejected', 'Cancelled'];
 const HINTS: Partial<Record<RequestStatus, string>> = {
   UnderReview: 'Use this while you inspect the phone, or to revise an offer.',
   Accepted: 'The customer agreed to the final offer.',
-  Rejected: 'The shop will not buy the phone, or the customer declined the offer.',
+  Rejected: 'The store will not buy the phone, or the customer declined the offer.',
   Completed: 'The phone is purchased. Payments recorded must equal the final offer.',
   Cancelled: 'The request was withdrawn. Not possible once payments are recorded.',
 };

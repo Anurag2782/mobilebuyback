@@ -1,3 +1,4 @@
+import { BuySteps } from './buy-steps';
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,10 +11,10 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'Cash', label: 'Cash' }, { value: 'Upi', label: 'UPI' }, { value: 'BankTransfer', label: 'Bank transfer' }, { value: 'Other', label: 'Other' },
 ];
 
-/** Manual record of money the shop has already paid. No payment gateway is involved. */
+/** Manual record of money the store has already paid. No payment gateway is involved. */
 @Component({
   selector: 'app-payment-panel',
-  imports: [ReactiveFormsModule, InrPipe, DatePipe],
+  imports: [ReactiveFormsModule, InrPipe, DatePipe, BuySteps],
   template: `
     <section class="card">
       <h2>Payments</h2>
@@ -30,6 +31,7 @@ const METHODS: { value: PaymentMethod; label: string }[] = [
       }
 
       @if (detail().status === 'Accepted' && remaining() > 0) {
+        <app-buy-steps [base]="'/api/admin/buyback-requests/' + detail().id" />
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <h3>Record a payment</h3>
           <label class="field"><span class="field__label">Amount (₹)</span>

@@ -147,7 +147,7 @@ public class AdminImportService(AppDbContext db, TimeProvider time)
         CheckFactor(factor);
         phones ??= StarterCatalogue.LoadEmbedded();
         var plan = await BuildPlanAsync(StarterCatalogue.ToSheet(phones, time.GetUtcNow().UtcDateTime, factor), ct);
-        // Only phones the shop does not have yet are added. Anything already in the catalogue is left exactly as it is,
+        // Only phones the store does not have yet are added. Anything already in the catalogue is left exactly as it is,
         // so running this again (or after the owner set real prices) can never overwrite the owner's work.
         var skipped = plan.Rows.Count(r => r.Action is ImportAction.Unchanged or ImportAction.UpdatePrice or ImportAction.UpdateOther);
         var rows = plan.Rows.Where(r => r.Action is ImportAction.Create or ImportAction.Error).ToList();

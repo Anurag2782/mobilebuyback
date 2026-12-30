@@ -19,6 +19,7 @@ import { EvidenceThumb } from './inspection-photo-thumb';
     @let ev = evidence();
     @let rq = ev.requirements;
     <section class="evidence">
+      @if (showPhone()) {
       <h3>Photos of the phone <span [class]="'badge ' + (rq.phonePhotosRequired ? 'badge--new' : 'badge--progress')">{{ rq.phonePhotosRequired ? 'Required' : 'Optional' }}</span></h3>
       <p class="muted small">{{ ev.phonePhotos.length }} added@if (rq.phonePhotosRequired) { · at least {{ rq.minPhonePhotos }} needed } · up to {{ rq.maxPhonePhotos }}. Show the front, back and any damage.</p>
       <div class="thumbs">
@@ -28,32 +29,37 @@ import { EvidenceThumb } from './inspection-photo-thumb';
       </div>
       @if (canEdit() && ev.phonePhotos.length < rq.maxPhonePhotos) { <ng-container *ngTemplateOutlet="pickers; context: { kind: 'PhonePhoto' }" /> }
 
+      }
+      @if (showId()) {
       <h3>ID proof of the seller
         <span [class]="'badge ' + (rq.idTypeRequired || rq.idNumberRequired || rq.idPhotoRequired ? 'badge--new' : 'badge--progress')">{{ rq.idTypeRequired || rq.idNumberRequired || rq.idPhotoRequired ? 'Required' : 'Optional' }}</span></h3>
+      @if (!canEditId()) { <p class="muted small">ID proof is taken after the customer accepts the final price.</p> }
+      @if (ev.idNumber) { <p class="idsaved">Saved: <strong>{{ ev.idType }} {{ ev.idNumber }}</strong></p> }
       <div class="idgrid">
         <label class="field"><span class="field__label">ID type @if (rq.idTypeRequired) { <span class="muted small">(required)</span> }</span>
-          <select class="input" [disabled]="!canEdit() || busy()" [ngModel]="idType()" (ngModelChange)="idType.set($event)" name="idType">
+          <select class="input" [disabled]="!canEditId() || busy()" [ngModel]="idType()" (ngModelChange)="idType.set($event)" name="idType">
             <option value="">Choose…</option>
             @for (t of rq.idTypes; track t) { <option [value]="t">{{ t }}</option> }
           </select></label>
         <label class="field"><span class="field__label">ID number @if (rq.idNumberRequired) { <span class="muted small">(required)</span> }</span>
-          <input class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" [disabled]="!canEdit() || busy()"
+          <input class="input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" [disabled]="!canEditId() || busy()"
             [ngModel]="idNumber()" (ngModelChange)="idNumber.set($event)" name="idNumber" [placeholder]="hint()" /></label>
       </div>
       @if (isAadhaar()) { <p class="muted small">For privacy only the <strong>last 4 digits</strong> of an Aadhaar number are stored.</p> }
       @if (ev.idRecordedByName) { <p class="muted small">Recorded by {{ ev.idRecordedByName }} on {{ ev.idRecordedAt | date: 'dd MMM y, h:mm a' }}.</p> }
-      @if (canEdit()) {
+      @if (canEditId()) {
         <button type="button" class="btn btn--secondary" [disabled]="busy() || !idDirty()" (click)="saveId()">{{ busy() ? 'Saving…' : 'Save ID details' }}</button>
       }
 
       <p class="muted small" style="margin-top:1rem">Photo of the ID: {{ ev.idPhotos.length }} added@if (rq.idPhotoRequired) { · at least 1 needed } · up to {{ rq.maxIdPhotos }}. Make sure the number and name are readable.</p>
       <div class="thumbs">
         @for (p of ev.idPhotos; track p.id) {
-          <app-evidence-thumb [mode]="mode()" [id]="id()" [photo]="p" [canDelete]="canEdit()" [busy]="busy()" (remove)="del($event)" />
+          <app-evidence-thumb [mode]="mode()" [id]="id()" [photo]="p" [canDelete]="canEditId()" [busy]="busy()" (remove)="del($event)" />
         }
       </div>
-      @if (canEdit() && ev.idPhotos.length < rq.maxIdPhotos) { <ng-container *ngTemplateOutlet="pickers; context: { kind: 'IdProof' }" /> }
+      @if (canEditId() && ev.idPhotos.length < rq.maxIdPhotos) { <ng-container *ngTemplateOutlet="pickers; context: { kind: 'IdProof' }" /> }
 
+      }
       @if (message()) { <div [class]="'banner ' + (failed() ? 'banner--error' : 'banner--info')" role="status">{{ message() }}</div> }
     </section>
 
@@ -72,6 +78,9 @@ export class InspectionEvidenceSection {
   readonly id = input.required<number>();
   readonly evidence = input.required<InspectionEvidence>();
   readonly canEdit = input(true);
+  readonly canEditId = input(false);
+  readonly showPhone = input(true);
+  readonly showId = input(true);
   readonly updated = output<Inspection>();
   private readonly api = inject(AdminManagementApi);
 
@@ -88,8 +97,11 @@ export class InspectionEvidenceSection {
   protected readonly idDirty = computed(() => this.idType() !== (this.evidence().idType ?? '') || this.idNumber().trim() !== (this.evidence().idNumber ?? ''));
 
   constructor() {
-    // whenever the saved ID details change on the server, show them
-    effect(() => { const e = this.evidence(); this.idType.set(e.idType ?? ''); this.idNumber.set(e.idNumber ?? ''); });
+    // Show the saved ID details, but only when they themselves change: uploading a photo must not wipe a number being typed.
+    const savedType = computed(() => this.evidence().idType ?? '');
+    const savedNumber = computed(() => this.evidence().idNumber ?? '');
+    effect(() => this.idType.set(savedType()));
+    effect(() => this.idNumber.set(savedNumber()));
   }
 
   protected async onFiles(event: Event, kind: EvidenceKind): Promise<void> {

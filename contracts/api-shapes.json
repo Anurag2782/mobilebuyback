@@ -3,6 +3,7 @@
     "note": "string?"
   },
   "AgentPickup": {
+    "arrived": "boolean",
     "collectBlockedReason": "string?",
     "customerMobile": "string",
     "customerName": "string",
@@ -74,11 +75,13 @@
   },
   "Brand": {
     "id": "number",
+    "imageUrl": "string?",
     "name": "string",
     "slug": "string"
   },
   "BrandAdmin": {
     "id": "number",
+    "imageUrl": "string?",
     "isActive": "boolean",
     "modelCount": "number",
     "name": "string",
@@ -94,11 +97,33 @@
     "variants": "number",
     "visible": "number"
   },
+  "CatalogueImage": {
+    "imageUrl": "string?"
+  },
+  "CloseLead": {
+    "reason": "string?",
+    "status": "enum"
+  },
   "CreateAgent": {
     "displayName": "string",
     "email": "string",
     "password": "string",
     "phone": "string?"
+  },
+  "CustomerReport": {
+    "answers": "array:object:ReportAnswer",
+    "city": "string",
+    "createdAt": "string",
+    "customerName": "string",
+    "device": "string",
+    "email": "string?",
+    "estimate": "number",
+    "imei": "string?",
+    "mobile": "string?",
+    "payment": "string?",
+    "photoCount": "number",
+    "pickupAddress": "string?",
+    "reference": "string"
   },
   "DashboardCounts": {
     "accepted": "number",
@@ -120,6 +145,7 @@
     "brandName": "string",
     "description": "string?",
     "id": "number",
+    "imageUrl": "string?",
     "name": "string",
     "releaseYear": "number?",
     "slug": "string"
@@ -129,6 +155,7 @@
     "brandName": "string",
     "description": "string?",
     "id": "number",
+    "imageUrl": "string?",
     "isActive": "boolean",
     "name": "string",
     "releaseYear": "number?",
@@ -143,6 +170,25 @@
     "publicBaseUrl": "string?",
     "sent": "boolean",
     "useSsl": "boolean"
+  },
+  "Enquiry": {
+    "city": "string",
+    "createdAt": "string",
+    "email": "string?",
+    "handled": "boolean",
+    "id": "number",
+    "message": "string",
+    "mobile": "string",
+    "name": "string",
+    "type": "string"
+  },
+  "EnquiryRequest": {
+    "city": "string?",
+    "email": "string?",
+    "message": "string?",
+    "mobile": "string?",
+    "name": "string?",
+    "type": "string?"
   },
   "EvidencePhoto": {
     "at": "string",
@@ -159,6 +205,9 @@
     "fromStatus": "enum?",
     "note": "string?",
     "toStatus": "enum"
+  },
+  "Imei": {
+    "imei": "string?"
   },
   "ImportApply": {
     "created": "number",
@@ -194,6 +243,7 @@
   },
   "Inspection": {
     "canEdit": "boolean",
+    "canEditId": "boolean",
     "changes": "array:object:AnswerChange",
     "completedAt": "string?",
     "completedByName": "string?",
@@ -237,6 +287,7 @@
     "selectionType": "enum",
     "setBy": "enum?",
     "setByName": "string?",
+    "showWhenOptionId": "number?",
     "text": "string"
   },
   "InspectionRequirements": {
@@ -316,12 +367,29 @@
     "ruleCount": "number",
     "sortOrder": "number"
   },
+  "OtpSent": {
+    "channel": "string",
+    "sentTo": "string"
+  },
+  "OtpSetting": {
+    "channel": "string",
+    "required": "boolean"
+  },
   "Paged": {
     "items": "array:*",
     "page": "number",
     "pageSize": "number",
     "totalCount": "number",
     "totalPages": "number"
+  },
+  "Payee": {
+    "accountNumber": "string?",
+    "ifsc": "string?",
+    "method": "enum?",
+    "name": "string?",
+    "remaining": "number",
+    "upiId": "string?",
+    "upiLink": "string?"
   },
   "PaymentInfo": {
     "amount": "number",
@@ -489,8 +557,10 @@
     "helpText": "string?",
     "id": "number",
     "isRequired": "boolean",
+    "modelKeywords": "string?",
     "options": "array:object:QuestionOption",
     "selectionType": "enum",
+    "showWhenOptionId": "number?",
     "text": "string"
   },
   "QuestionAdmin": {
@@ -500,8 +570,10 @@
     "id": "number",
     "isActive": "boolean",
     "isRequired": "boolean",
+    "modelKeywords": "string?",
     "options": "array:object:OptionAdmin",
     "selectionType": "enum",
+    "showWhenOptionId": "number?",
     "sortOrder": "number",
     "text": "string"
   },
@@ -559,6 +631,14 @@
   "ReopenRequest": {
     "reason": "string"
   },
+  "ReportAnswer": {
+    "answer": "string",
+    "question": "string"
+  },
+  "ReportLookup": {
+    "mobile": "string?",
+    "reference": "string?"
+  },
   "RequestDetail": {
     "allowedStatuses": "array:enum",
     "canReopen": "boolean",
@@ -603,6 +683,13 @@
   "ResetAgentPassword": {
     "password": "string"
   },
+  "SaleChecks": {
+    "arrivalVerified": "boolean",
+    "idComplete": "boolean",
+    "missingId": "array:string",
+    "otpRequired": "boolean",
+    "paymentVerified": "boolean"
+  },
   "SaveBrand": {
     "isActive": "boolean",
     "name": "string",
@@ -618,6 +705,9 @@
   "SaveIdentity": {
     "idNumber": "string?",
     "idType": "string?"
+  },
+  "SaveImei": {
+    "imei": "string?"
   },
   "SaveInspection": {
     "answers": "array:object:AnswerInput",
@@ -641,6 +731,16 @@
     "isActive": "boolean",
     "label": "string",
     "sortOrder": "number"
+  },
+  "SaveOtpSetting": {
+    "required": "boolean"
+  },
+  "SavePayee": {
+    "accountNumber": "string?",
+    "ifsc": "string?",
+    "method": "enum",
+    "name": "string?",
+    "upiId": "string?"
   },
   "SavePickupSettings": {
     "minHoursBeforeSlot": "number",
@@ -683,9 +783,15 @@
     "helpText": "string?",
     "isActive": "boolean",
     "isRequired": "boolean",
+    "modelKeywords": "string?",
     "selectionType": "enum",
+    "showWhenOptionId": "number?",
     "sortOrder": "number",
     "text": "string"
+  },
+  "SaveStaffProfile": {
+    "name": "string?",
+    "staffCode": "string?"
   },
   "SaveVariant": {
     "baseBuybackValue": "number",
@@ -702,6 +808,12 @@
   },
   "SetVisibility": {
     "visible": "boolean"
+  },
+  "SiteConfig": {
+    "imageMode": "enum"
+  },
+  "SiteSettings": {
+    "imageMode": "enum"
   },
   "SnapshotAnswer": {
     "optionCode": "string",
@@ -735,6 +847,13 @@
     "phone": "string?",
     "role": "enum"
   },
+  "StaffProfile": {
+    "id": "number",
+    "name": "string",
+    "photo": "string?",
+    "role": "string",
+    "staffCode": "string?"
+  },
   "StarterPreview": {
     "alreadyInCatalogue": "number",
     "fileErrors": "array:string",
@@ -763,10 +882,11 @@
     "city": "string",
     "consentAccepted": "boolean",
     "customerName": "string",
-    "email": "string",
+    "email": "string?",
     "expectedEstimate": "number?",
     "mobile": "string",
     "optionIds": "array:number",
+    "payee": "object:SavePayee?",
     "pickup": "object:PickupRequest?",
     "variantId": "number"
   },
@@ -776,6 +896,7 @@
     "estimatedAmount": "number",
     "finalOfferAmount": "number?",
     "finalOfferReason": "string?",
+    "people": "array:object:StaffProfile",
     "pickup": "object:PickupTracking?",
     "reference": "string",
     "shopAddress": "string",
@@ -820,5 +941,8 @@
     "modelName": "string",
     "ramGb": "number",
     "storageGb": "number"
+  },
+  "VerifyOtp": {
+    "code": "string?"
   }
 }

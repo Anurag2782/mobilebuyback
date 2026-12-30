@@ -13,7 +13,7 @@ import { DeviceAdmin, VariantAdmin } from './management.models';
   imports: [Pager, ReactiveFormsModule, StateView, InrPipe, DatePipe],
   template: `
     <div class="head-row"><h2>Versions and base buyback prices</h2><button type="button" class="btn btn--primary" (click)="startNew()">Add version</button></div>
-    <p class="muted">The base buyback value is what the shop will pay for this phone in perfect working condition. Customer estimates are calculated from it. A value of 0 means the shop is not buying this version online yet.</p>
+    <p class="muted">The base buyback value is what the store will pay for this phone in perfect working condition. Customer estimates are calculated from it. A value of 0 means the store is not buying this version online yet.</p>
     @if (message()) { <div class="banner banner--error" role="alert">{{ message() }}</div> }
 
     @if (editing() !== undefined) {

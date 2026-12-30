@@ -69,12 +69,20 @@ namespace MobileBuyback.Api.Data.Migrations
                         .HasMaxLength(15)
                         .HasColumnType("character varying(15)");
 
+                    b.Property<string>("PhotoFile")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasDefaultValue("Admin");
+
+                    b.Property<string>("StaffCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<int>("TokenVersion")
                         .HasColumnType("integer");
@@ -168,6 +176,10 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("ImageFile")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -208,6 +220,13 @@ namespace MobileBuyback.Api.Data.Migrations
 
                     b.Property<string>("City")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("ClosedManuallyAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ClosedManuallyBy")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
@@ -257,6 +276,9 @@ namespace MobileBuyback.Api.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<DateTime?>("FirstInspectedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("IdNumber")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
@@ -274,6 +296,10 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.Property<string>("IdType")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Imei")
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)");
 
                     b.Property<decimal?>("InspectedAmount")
                         .HasPrecision(12, 2)
@@ -305,6 +331,26 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.Property<string>("InternalNotes")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("PayeeAccount")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("PayeeIfsc")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)");
+
+                    b.Property<string>("PayeeMethod")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("PayeeName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PayeeUpiId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Reference")
                         .IsRequired()
@@ -414,10 +460,17 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.Property<bool>("IsRequired")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("ModelKeywords")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("SelectionType")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<int?>("ShowWhenOptionId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
@@ -457,6 +510,10 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ImageFile")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -529,6 +586,57 @@ namespace MobileBuyback.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_variant_base_value_nonneg", "\"BaseBuybackValue\" >= 0");
                         });
+                });
+
+            modelBuilder.Entity("MobileBuyback.Api.Domain.Entities.Enquiry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("HandledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Enquiries");
                 });
 
             modelBuilder.Entity("MobileBuyback.Api.Domain.Entities.InspectionPhoto", b =>
@@ -719,6 +827,56 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.ToTable("Invoices");
                 });
 
+            modelBuilder.Entity("MobileBuyback.Api.Domain.Entities.OtpChallenge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BuybackRequestId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("SentByAdminId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuybackRequestId", "Purpose");
+
+                    b.ToTable("OtpChallenges");
+                });
+
             modelBuilder.Entity("MobileBuyback.Api.Domain.Entities.PaymentRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -841,6 +999,9 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.Property<string>("AdminNote")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("ArrivedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("AssignedAgentId")
                         .HasColumnType("integer");
@@ -1217,6 +1378,11 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1411,6 +1577,33 @@ namespace MobileBuyback.Api.Data.Migrations
                     b.ToTable("ServiceablePincodes");
                 });
 
+            modelBuilder.Entity("MobileBuyback.Api.Domain.Entities.SiteSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageMode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<bool>("RequireOtp")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SiteSettings");
+                });
+
             modelBuilder.Entity("MobileBuyback.Api.Domain.Entities.AnswerChangeLog", b =>
                 {
                     b.HasOne("MobileBuyback.Api.Domain.Entities.BuybackRequest", "BuybackRequest")
@@ -1486,6 +1679,15 @@ namespace MobileBuyback.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("BuybackRequest");
+                });
+
+            modelBuilder.Entity("MobileBuyback.Api.Domain.Entities.OtpChallenge", b =>
+                {
+                    b.HasOne("MobileBuyback.Api.Domain.Entities.BuybackRequest", null)
+                        .WithMany()
+                        .HasForeignKey("BuybackRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MobileBuyback.Api.Domain.Entities.PaymentRecord", b =>

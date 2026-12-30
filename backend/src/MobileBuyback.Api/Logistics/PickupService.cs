@@ -33,13 +33,13 @@ public class PickupService(AppDbContext db, TimeProvider time)
     {
         var errors = new List<string>();
         var settings = View(await SettingsRowAsync(ct));
-        if (!settings.PickupEnabled) throw ApiException.Validation("pickup", "Home pickup is not available right now. Please visit the shop.");
+        if (!settings.PickupEnabled) throw ApiException.Validation("pickup", "Home pickup is not available right now. Please visit the store.");
 
         errors.AddRange(PickupRules.ValidateAddress(dto.AddressLine, dto.Landmark));
         var pin = PincodeRules.Normalize(dto.Pincode);
         if (pin is null) errors.Add("Enter a valid 6-digit pincode.");
         else if (!await db.ServiceablePincodes.AnyAsync(p => p.Pincode == pin && p.IsActive, ct))
-            errors.Add("Sorry, home pickup is not available at this pincode. You can visit the shop instead.");
+            errors.Add("Sorry, home pickup is not available at this pincode. You can visit the store instead.");
 
         PickupSlot? slot = null; DateOnly date = default;
         if (!DateOnly.TryParseExact(dto.Date, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date)) errors.Add("Choose a pickup date.");

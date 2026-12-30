@@ -15,9 +15,9 @@ namespace MobileBuyback.Api.Valuation;
 public static class ValuationEngine
 {
     private const string DefaultManualReviewMessage =
-        "This phone needs a physical inspection before the shop can confirm a price.";
+        "This phone needs a physical inspection before the store can confirm a price.";
     private const string DefaultIneligibleMessage =
-        "The shop cannot buy this phone with the selected condition.";
+        "The store cannot buy this phone with the selected condition.";
 
     public static ValuationResult Calculate(
         ValuationRequest request,

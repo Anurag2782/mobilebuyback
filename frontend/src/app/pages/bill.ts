@@ -20,7 +20,7 @@ import { StateView } from '../shared/state-view';
         @case ('loading') { <app-state-view kind="loading" /> }
         @case ('missing') {
           <div class="banner banner--warn no-print">We could not find this bill. The link may be old (a newer one may have been emailed), or the bill is not ready yet.
-            You can find your request with <a routerLink="/track">Track request</a> or by calling the shop.</div>
+            You can find your request with <a routerLink="/track">Track request</a> or by calling the store.</div>
         }
         @case ('error') { <app-state-view kind="error" [message]="error()" (retry)="load()" /> }
         @default {

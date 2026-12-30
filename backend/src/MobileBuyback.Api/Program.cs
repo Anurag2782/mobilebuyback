@@ -12,6 +12,16 @@ using MobileBuyback.Api.Data;
 using MobileBuyback.Api.Quotes;
 using MobileBuyback.Api.Requests;
 
+// Local development: read the ".env" file (searched upwards from the working folder). Real environment variables always win.
+DotNetEnv.Env.NoClobber().TraversePath().Load();
+foreach (var (from, to) in new[] { ("EMAIL_USER", "Email__User"), ("EMAIL_APP_PASSWORD", "Email__Password"),
+                                   ("EMAIL_HOST", "Email__Host"), ("EMAIL_PORT", "Email__Port"), ("EMAIL_USE_SSL", "Email__UseSsl"),
+                                   ("SMS_PROVIDER", "Sms__Provider"), ("SMS_AUTH_KEY", "Sms__AuthKey"), ("SMS_TEMPLATE_ID", "Sms__TemplateId") })
+{
+    var value = Environment.GetEnvironmentVariable(from);
+    if (!string.IsNullOrWhiteSpace(value) && Environment.GetEnvironmentVariable(to) is null) Environment.SetEnvironmentVariable(to, value);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
@@ -59,6 +69,12 @@ builder.Services.AddScoped<MobileBuyback.Api.Logistics.PickupService>();
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.PickupAssignmentService>();
 builder.Services.AddScoped<MobileBuyback.Api.Logistics.AgentSaleService>();
 builder.Services.AddScoped<StaffService>();
+builder.Services.AddScoped<CatalogueImageService>();
+builder.Services.AddScoped<StaffProfileService>();
+builder.Services.AddScoped<RequestExtrasService>();
+builder.Services.AddScoped<MobileBuyback.Api.Quotes.SaleCheckService>();
+builder.Services.Configure<MobileBuyback.Api.Notifications.SmsOptions>(config.GetSection(MobileBuyback.Api.Notifications.SmsOptions.SectionName));
+builder.Services.AddSingleton<MobileBuyback.Api.Notifications.SmsSender>();
 builder.Services.AddScoped<MobileBuyback.Api.Import.AdminImportService>();
 //builder.Services.AddHttpClient<MobileBuyback.Api.Import.FonoClient>(c => c.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.AddScoped<BuybackSubmissionService>();
@@ -104,7 +120,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization(o =>
 {
-    o.AddPolicy("AdminOnly", p => p.RequireRole("Admin"));            // the shop owner: everything
+    o.AddPolicy("AdminOnly", p => p.RequireRole("Admin"));            // the store owner: everything
     o.AddPolicy("AgentOnly", p => p.RequireRole("PickupAgent"));      // pickup agents: only /api/agent/*
     o.AddPolicy("AnyStaff", p => p.RequireRole("Admin", "PickupAgent"));   // /me, change password, logout
 });

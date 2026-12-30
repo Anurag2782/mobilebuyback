@@ -68,7 +68,7 @@ public class AdminRequestsController(AdminRequestService requests, AdminWorkflow
         return NoContent();
     }
 
-    /// <summary>Records the shop's final offer after physical inspection. The original estimate is never changed.</summary>
+    /// <summary>Records the store's final offer after physical inspection. The original estimate is never changed.</summary>
     [HttpPut("api/admin/buyback-requests/{id:int}/offer")]
     public async Task<ActionResult<RequestDetailDto>> SetOffer(int id, [FromBody] SetOfferRequest body, CancellationToken ct) =>
         Ok(await workflow.SetOfferAsync(id, User.AdminId(), body.Amount, body.Reason, ct));
@@ -81,7 +81,7 @@ public class AdminRequestsController(AdminRequestService requests, AdminWorkflow
     public async Task<ActionResult<RequestDetailDto>> ChangeStatus(int id, [FromBody] ChangeStatusRequest body, CancellationToken ct) =>
         Ok(await workflow.ChangeStatusAsync(id, User.AdminId(), body.Status, body.Note, ct));
 
-    /// <summary>Manually records a payment the shop has made (no payment gateway is involved).</summary>
+    /// <summary>Manually records a payment the store has made (no payment gateway is involved).</summary>
     [HttpPost("api/admin/buyback-requests/{id:int}/payments")]
     public async Task<ActionResult<RequestDetailDto>> AddPayment(int id, [FromBody] AddPaymentRequest body, CancellationToken ct) =>
         Ok(await workflow.AddPaymentAsync(id, User.AdminId(), body, ct));

@@ -1,3 +1,4 @@
+import { StaffSettings } from './staff-settings';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,8 +10,9 @@ import { Staff } from './management.models';
 /** The owner creates logins for pickup agents, switches them off, or sets a new password for them. */
 @Component({
   selector: 'app-admin-agents',
-  imports: [ReactiveFormsModule, StateView, DatePipe],
+  imports: [ReactiveFormsModule, StateView, DatePipe, StaffSettings],
   template: `
+    <app-staff-settings />
     <h2>Pickup agents</h2>
     <p class="muted">An agent logs in at the same address as you, but only sees the pickups you give to them. Give a pickup to an agent from the request's <em>Home pickup</em> box.</p>
 

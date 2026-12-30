@@ -1,15 +1,17 @@
-import { Component, DestroyRef, inject, signal, computed } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, friendlyError, problemOf } from '../core/api.service';
 import { PickupOptions, PincodeCheck } from '../core/api.models';
 import { SellFlow } from '../core/sell-flow';
 import { SubmitPayload } from '../core/api.models';
-import { MAX_PHOTOS, emailAddress, indianMobile, validatePhotos } from '../core/validators';
+import { emailAddress, indianMobile } from '../core/validators';
 import { InrPipe } from '../shared/inr.pipe';
 import { Stepper } from '../shared/stepper';
 import { Icon } from '../shared/icon';
+
+const optionalEmail: ValidatorFn = c => (c.value?.trim() ? emailAddress(c) : null);
 
 @Component({
   selector: 'app-details',
@@ -35,9 +37,9 @@ import { Icon } from '../shared/icon';
           @if (show('mobile')) { <span class="field__error" role="alert">Enter a valid 10-digit Indian mobile number.</span> }
         </label>
         <label class="field">
-        <span class="field__label">Email address</span>
+        <span class="field__label">Email address <span class="muted">(optional)</span></span>
           <input class="input" formControlName="email" type="email" inputmode="email" autocomplete="email" maxlength="200" placeholder="name@example.com" />
-          <span class="muted small">We email your reference number and, later, your bill here.</span>
+          <span class="muted small">If you add it, we email your reference number and, later, your bill. Without it, write your reference number down.</span>
           @if (show('email')) { <span class="field__error" role="alert">Enter a valid email address.</span> }
         </label>
 
@@ -50,8 +52,8 @@ import { Icon } from '../shared/icon';
         <fieldset class="question">
           <legend>How would you like to sell?</legend>
           <div class="options">
-            <label class="option"><input type="radio" formControlName="method" value="shop" /><span>I will visit the shop</span></label>
-            <label class="option"><input type="radio" formControlName="method" value="pickup" /><span>Home pickup: the shop collects the phone from my address</span></label>
+            <label class="option"><input type="radio" formControlName="method" value="shop" /><span>I will visit the store</span></label>
+            <label class="option"><input type="radio" formControlName="method" value="pickup" /><span>Home pickup: the store collects the phone from my address</span></label>
           </div>
         </fieldset>
 
@@ -69,7 +71,7 @@ import { Icon } from '../shared/icon';
 
             <h3>Preferred pickup time</h3>
             @if (!pickupOptions()) { <p class="muted">Loading available times…</p> }
-            @else if (!pickupOptions()!.enabled) { <div class="banner banner--warn">Home pickup is not available right now. Please choose "I will visit the shop".</div> }
+            @else if (!pickupOptions()!.enabled) { <div class="banner banner--warn">Home pickup is not available right now. Please choose "I will visit the store".</div> }
             @else {
               @for (d of pickupOptions()!.days; track d.date) {
                 <p class="strong">{{ d.label }} ({{ d.date }})</p>
@@ -79,32 +81,33 @@ import { Icon } from '../shared/icon';
                   }
                 </div>
               }
-              <p class="muted small">This is a request. The shop will call you to confirm the pickup.</p>
+              <p class="muted small">This is a request. The store will call you to confirm the pickup.</p>
             }
           </div>
         }
 
-        <div class="field">
-          <span class="field__label">Photos of the phone <span class="muted">(optional · up to {{ maxPhotos }} · JPG, PNG or WebP · 5 MB each)</span></span>
-          <label class="dropzone" for="photos"><app-icon name="camera" [size]="30" /><strong>Add photos</strong><span class="muted small">Front, back and any damage help the shop assess your phone faster</span></label>
-          <input id="photos" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="addFiles($any($event.target))" />
-          @if (previews().length) {
-            <div class="photos">
-              @for (p of previews(); track p.id) {
-                <figure class="photo">
-                  @if (p.url) { <img [src]="p.url" [alt]="'Preview of ' + p.name" /> }
-                  <button type="button" class="photo__x" (click)="removeFile($index)" [attr.aria-label]="'Remove ' + p.name"><app-icon name="close" [size]="14" /></button>
-                  <figcaption>{{ p.name }}</figcaption>
-                </figure>
-              }
-            </div>
+        <fieldset class="question">
+          <legend>How would you like to be paid? <span class="muted">(optional)</span></legend>
+          <div class="options">
+            <label class="option"><input type="radio" formControlName="payMethod" value="" /><span>Decide later / cash</span></label>
+            <label class="option"><input type="radio" formControlName="payMethod" value="Upi" /><span>UPI</span></label>
+            <label class="option"><input type="radio" formControlName="payMethod" value="BankTransfer" /><span>Bank transfer</span></label>
+          </div>
+          @if (form.controls.payMethod.value) {
+            <label class="field"><span class="field__label">Account holder's name</span><input class="input" formControlName="payName" maxlength="100" /></label>
           }
-          @for (e of photoErrors(); track e) { <span class="field__error" role="alert">{{ e }}</span> }
-        </div>
+          @if (form.controls.payMethod.value === 'Upi') {
+            <label class="field"><span class="field__label">UPI ID</span><input class="input" formControlName="payUpi" maxlength="100" autocapitalize="off" placeholder="name@bank" /></label>
+          }
+          @if (form.controls.payMethod.value === 'BankTransfer') {
+            <label class="field"><span class="field__label">Account number</span><input class="input" formControlName="payAccount" inputmode="numeric" maxlength="18" /></label>
+            <label class="field"><span class="field__label">IFSC code</span><input class="input" formControlName="payIfsc" maxlength="11" autocapitalize="characters" /></label>
+          }
+        </fieldset>
 
         <label class="check">
           <input type="checkbox" formControlName="consent" />
-          <span>I understand this is only an <strong>estimate</strong>, that the final price is decided after the shop inspects my phone,
+          <span>I understand this is only an <strong>estimate</strong>, that the final price is decided after the store inspects my phone,
             and I agree to the <a routerLink="/terms" target="_blank">terms and privacy notice</a>.</span>
         </label>
         @if (show('consent')) { <span class="field__error" role="alert">You need to accept this to continue.</span> }
@@ -121,7 +124,7 @@ import { Icon } from '../shared/icon';
         <p class="muted small" style="margin:.8rem 0 0">Indicative estimate</p>
         <div class="big">{{ flow.quote()?.estimatedValue | inr }}</div>
         <ul>
-          <li><app-icon name="check" [size]="16" class="tick" /> The shop inspects your phone and makes the final offer</li>
+          <li><app-icon name="check" [size]="16" class="tick" /> The store inspects your phone and makes the final offer</li>
           <li><app-icon name="check" [size]="16" class="tick" /> No obligation: you can refuse the offer</li>
           <li><app-icon name="lock" [size]="16" class="tick" /> We only use your details to handle this request</li>
         </ul>
@@ -134,11 +137,10 @@ export class Details {
   protected readonly flow = inject(SellFlow);
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
-  protected readonly maxPhotos = MAX_PHOTOS;
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100)] }),
-    email: new FormControl('', { nonNullable: true, validators: [Validators.required, emailAddress] }),
+    email: new FormControl('', { nonNullable: true, validators: [optionalEmail] }),
     mobile: new FormControl('', { nonNullable: true, validators: [Validators.required, indianMobile] }),
     city: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(2), Validators.maxLength(100)] }),
     consent: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
@@ -147,13 +149,17 @@ export class Details {
     address: new FormControl('', { nonNullable: true }),
     landmark: new FormControl('', { nonNullable: true }),
     slot: new FormControl('', { nonNullable: true }),
+    payMethod: new FormControl<'' | 'Upi' | 'BankTransfer'>('', { nonNullable: true }),
+    payName: new FormControl('', { nonNullable: true }),
+    payUpi: new FormControl('', { nonNullable: true }),
+    payAccount: new FormControl('', { nonNullable: true }),
+    payIfsc: new FormControl('', { nonNullable: true }),
   });
 
   protected readonly pickupOptions = signal<PickupOptions | null>(null);
   protected readonly pinResult = signal<PincodeCheck | null>(null);
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.previews().forEach(p => p.url && URL.revokeObjectURL(p.url)));
     // Load the available pickup days/slots the first time the customer chooses home pickup.
     this.form.controls.method.valueChanges.subscribe(m => {
       if (m === 'pickup' && !this.pickupOptions()) {
@@ -168,8 +174,6 @@ export class Details {
     if (/^[1-9]\d{5}$/.test(pin)) this.api.checkPincode(pin).subscribe({ next: r => this.pinResult.set(r), error: () => undefined });
   }
 
-  protected readonly files = signal<File[]>([]);
-  protected readonly photoErrors = computed(() => validatePhotos(this.files()));
   protected readonly sending = signal(false);
   protected readonly errorMessage = signal('');
 
@@ -178,34 +182,15 @@ export class Details {
     return c.invalid && (c.touched || c.dirty);
   }
 
-  /** Thumbnails of the chosen photos (browser-only temporary URLs, released when removed or when leaving the page). */
-  protected readonly previews = signal<{ id: number; name: string; url: string }[]>([]);
-  private nextId = 1;
-
-  protected addFiles(input: HTMLInputElement): void {
-    const added = Array.from(input.files ?? []);
-    this.files.update(list => [...list, ...added]);
-    this.previews.update(list => [...list, ...added.map(f => ({
-      id: this.nextId++, name: f.name,
-      url: f.type.startsWith('image/') && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(f) : '',
-    }))]);
-    input.value = '';                                  // allow choosing the same file again
-  }
-
-  protected removeFile(i: number): void {
-    const p = this.previews()[i];
-    if (p?.url) URL.revokeObjectURL(p.url);
-    this.files.update(list => list.filter((_, idx) => idx !== i));
-    this.previews.update(list => list.filter((_, idx) => idx !== i));
-  }
-
   protected submit(): void {
     this.errorMessage.set('');
-    if (this.form.invalid || this.photoErrors().length) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     const variant = this.flow.variant();
     const optionIds = this.flow.optionIds();
     const quote = this.flow.quote();
     if (!variant || !optionIds || !quote) { this.router.navigate(['/sell']); return; }
+
+    if (this.flow.photos().length < 2) { this.router.navigate(['/sell/condition']); return; }
 
     const v = this.form.getRawValue();
     let pickup: SubmitPayload['pickup'] = null;
@@ -215,16 +200,17 @@ export class Details {
       if (!/^[1-9]\d{5}$/.test(pin)) problems.push('Enter a valid 6-digit pincode for the pickup.');
       if (v.address.trim().length < 10) problems.push('Enter your full pickup address (at least 10 characters).');
       if (!v.slot) problems.push('Choose a pickup time.');
-      if (this.pinResult() && !this.pinResult()!.serviceable) problems.push('Home pickup is not available at this pincode. Choose "I will visit the shop" instead.');
+      if (this.pinResult() && !this.pinResult()!.serviceable) problems.push('Home pickup is not available at this pincode. Choose "I will visit the store" instead.');
       if (problems.length) { this.errorMessage.set(problems.join(' ')); return; }
       const [date, slot] = v.slot.split('|');
       pickup = { addressLine: v.address.trim(), landmark: v.landmark.trim() || null, pincode: pin, date, slot };
     }
     this.sending.set(true);
     this.api.submit({
-      customerName: v.name.trim(), mobile: v.mobile, email: v.email.trim(), city: v.city.trim(), variantId: variant.id, optionIds,
+      customerName: v.name.trim(), mobile: v.mobile, email: v.email.trim() || null, city: v.city.trim(), variantId: variant.id, optionIds,
       expectedEstimate: quote.estimatedValue, consentAccepted: v.consent, pickup,
-    }, this.files()).subscribe({
+      payee: v.payMethod ? { method: v.payMethod, name: v.payName.trim(), upiId: v.payUpi.trim(), accountNumber: v.payAccount.trim(), ifsc: v.payIfsc.trim() } : null,
+    }, this.flow.photos()).subscribe({
       next: s => { this.flow.contactMobile.set(v.mobile); this.flow.submission.set(s); this.sending.set(false); this.router.navigate(['/sell/done']); },
       error: (e: unknown) => {
         this.sending.set(false);

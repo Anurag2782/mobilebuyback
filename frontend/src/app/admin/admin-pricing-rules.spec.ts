@@ -10,7 +10,7 @@ const rule = (o: Partial<PricingRuleAdmin> = {}): PricingRuleAdmin => ({
   name: 'Screen - minor scratches', kind: 'Deduction', valueKind: 'Percentage', value: 5, overlapGroup: null, requiresConditionOptionId: null, requiresLabel: null,
   customerMessage: null, isActive: true, effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null, updatedAt: '2026-01-01T00:00:00Z', ...o,
 });
-const questions: QuestionAdmin[] = [{ id: 1, code: 'screen', text: 'Screen condition?', helpText: null, category: 'Screen', selectionType: 'Single', isRequired: true, isActive: true, sortOrder: 1,
+const questions: QuestionAdmin[] = [{ id: 1, code: 'screen', text: 'Screen condition?', helpText: null, category: 'Screen', selectionType: 'Single', showWhenOptionId: null, modelKeywords: null, isRequired: true, isActive: true, sortOrder: 1,
   options: [{ id: 11, questionId: 1, code: 'minor', label: 'Minor scratches', description: null, isActive: true, sortOrder: 1, ruleCount: 1 }, { id: 12, questionId: 1, code: 'icloud', label: 'iCloud lock', description: null, isActive: true, sortOrder: 2, ruleCount: 0 }] }];
 
 async function setup(rules: PricingRuleAdmin[]) {

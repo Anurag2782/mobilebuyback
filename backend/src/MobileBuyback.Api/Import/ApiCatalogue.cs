@@ -26,7 +26,7 @@ public static class ApiCatalogue
         return (y, m);
     }
 
-    /// <summary>The service often repeats the brand inside the name ("Oppo A5"). The shop shows brand and model separately, so remove it.</summary>
+    /// <summary>The service often repeats the brand inside the name ("Oppo A5"). The store shows brand and model separately, so remove it.</summary>
     public static string CleanName(string brand, string name)
     {
         var n = name.Trim();

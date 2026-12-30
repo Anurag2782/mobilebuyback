@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Device } from './api.models';
 import { SellFlow } from './sell-flow';
 
-const device = (id: number): Device => ({ id, brandId: 1, brandName: 'B', name: 'M' + id, slug: 'm', releaseYear: null, description: null });
+const device = (id: number): Device => ({ id, brandId: 1, brandName: 'B', name: 'M' + id, slug: 'm', releaseYear: null, description: null, imageUrl: null });
 
 describe('SellFlow', () => {
   it('clears later steps when a different phone is chosen', () => {

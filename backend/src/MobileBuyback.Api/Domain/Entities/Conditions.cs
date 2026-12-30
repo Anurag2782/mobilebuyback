@@ -4,6 +4,10 @@ namespace MobileBuyback.Api.Domain.Entities;
 
 public class ConditionQuestion : BaseEntity
 {
+    /// <summary>Follow-up question: asked only when this answer (of another question) is chosen.</summary>
+    public int? ShowWhenOptionId { get; set; }
+    /// <summary>Comma-separated words: ask only for models whose name contains one (e.g. "Fold, Flip"). Empty = every model.</summary>
+    public string? ModelKeywords { get; set; }
     /// <summary>Stable machine code, e.g. "screen". Never shown to customers.</summary>
     public string Code { get; set; } = "";
     public string Text { get; set; } = "";

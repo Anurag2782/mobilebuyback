@@ -48,6 +48,7 @@ public class EndpointProtectionTests
         "POST api/quotes/calculate", "POST api/buyback-requests", "GET api/buyback-requests/{reference}/status",
         "GET api/pincodes/{pincode}/check", "GET api/pickup/options", "POST api/buyback-requests/track",
         "POST api/buyback-requests/recover/start", "POST api/buyback-requests/recover/verify", "POST api/buyback-requests/invoice", "GET api/invoices/{token}",
+        "GET api/site-config", "POST api/buyback-requests/report", "POST api/enquiries", "GET api/brands/{id:int}/image", "GET api/devices/{id:int}/image",
         "POST api/admin/auth/login",
     };
 

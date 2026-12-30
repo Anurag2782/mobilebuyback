@@ -15,7 +15,7 @@ import { RequestDetail } from './admin.models';
 const pickup = { id: 5, addressLine: 'x', landmark: null, pincode: '244901', preferredDate: '2026-12-11', preferredSlotId: 'a', preferredSlotLabel: '10 AM', status: 'Confirmed' as const,
   confirmedDate: '2026-12-11', confirmedSlotId: 'a', confirmedSlotLabel: '10 AM', adminNote: null, confirmedAt: null, assignedAgentId: 3, assignedAgentName: 'Ravi', collectedByName: null, collectedAt: null };
 const item = (o: Partial<AgentPickup> = {}): AgentPickup => ({ pickup, requestId: 9, reference: 'MB-1', customerName: 'Asha', customerMobile: '9876543210', device: 'iPhone 13',
-  requestStatus: 'UnderReview', inspectionDone: true, collectBlockedReason: null, ...o });
+  requestStatus: 'UnderReview', inspectionDone: true, arrived: false, collectBlockedReason: null, ...o });
 
 async function agentSetup(items: AgentPickup[], extra: Record<string, unknown> = {}) {
   const stub = { agentPickups: vi.fn(() => of(items)), agentComplete: vi.fn(() => of(pickup)), agentClosePickup: vi.fn(() => of(pickup)), ...extra };

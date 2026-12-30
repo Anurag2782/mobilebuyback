@@ -208,6 +208,10 @@ public class WorkflowTests(ApiFixture fx)
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsync($"{url}/status", new { status = "Accepted", note = "Agreed in shop" }, token)).Status);
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsync($"{url}/offer", new { amount = 8000m, reason = "x" }, token)).Status);          // locked after acceptance
 
+        // no money without the seller's ID proof
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{url}/payments", new { amount = 100m, method = "Cash" }, token)).Status);
+        await fx.AddIdProofAsync(id);
+
         // payments
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{url}/payments", new { amount = 9500m, method = "Cash" }, token)).Status);     // more than the offer
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{url}/payments", new { amount = 100m, method = "Upi" }, token)).Status);       // UPI needs a reference

@@ -29,3 +29,9 @@ public enum ChangeSource { Customer, PickupAgent, Admin }
 
 /// <summary>What an inspection photo shows: the phone itself, or the seller's identity proof.</summary>
 public enum EvidenceKind { PhonePhoto, IdProof }
+
+/// <summary>Pictures next to brands and models: none (letters and icons), built-in artwork, or the owner's uploads.</summary>
+public enum CatalogueImageMode { None, Static, Uploaded }
+
+/// <summary>What a one-time code confirms.</summary>
+public enum OtpPurpose { Arrival, Payment }

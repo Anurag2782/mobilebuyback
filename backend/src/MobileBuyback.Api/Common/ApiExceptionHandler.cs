@@ -25,7 +25,7 @@ public class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExcepti
         }
         problem.Extensions["traceId"] = http.TraceIdentifier;
         http.Response.StatusCode = problem.Status ?? 500;
-        await http.Response.WriteAsJsonAsync(problem, ct);
+        await http.Response.WriteAsJsonAsync(problem, problem.GetType(), options: null, contentType: "application/problem+json", ct);
         return true;
     }
 }

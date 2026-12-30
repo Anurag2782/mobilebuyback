@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MobileBuyback.Api.Data;
 
+using MobileBuyback.Api.Admin;
+
 namespace MobileBuyback.Api.Controllers;
 
 /// <summary>Same JSON shape as the request list: items, page, pageSize, totalCount, totalPages.</summary>
 public record CataloguePage<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount, int TotalPages);
 
-public record CatalogueDeviceRow(int Id, int BrandId, string BrandName, string Name, string Slug, int? ReleaseYear, string? Description, bool IsActive, int VariantCount);
+public record CatalogueDeviceRow(int Id, int BrandId, string BrandName, string Name, string Slug, int? ReleaseYear, string? Description, bool IsActive, int VariantCount, string? ImageUrl);
 public record CatalogueVariantRow(int Id, int DeviceModelId, string ModelName, string BrandName, int RamGb, int StorageGb, decimal BaseBuybackValue, DateTime BaseValueUpdatedAt, bool IsActive);
 
 /// <summary>Owner only: the Models and Versions tables, one page at a time. The database does the paging and searching, so thousands of phones stay fast.</summary>
@@ -35,7 +37,8 @@ public class AdminCataloguePagesController(AppDbContext db) : ControllerBase
         }
         var total = await query.CountAsync(ct);
         var items = await query.OrderBy(m => m.Brand!.Name).ThenBy(m => m.Name).ThenBy(m => m.Id).Skip((p - 1) * size).Take(size)
-            .Select(m => new CatalogueDeviceRow(m.Id, m.BrandId, m.Brand!.Name, m.Name, m.Slug, m.ReleaseYear, m.Description, m.IsActive, m.Variants.Count))
+            .Select(m => new CatalogueDeviceRow(m.Id, m.BrandId, m.Brand!.Name, m.Name, m.Slug, m.ReleaseYear, m.Description, m.IsActive, m.Variants.Count,
+                m.ImageFile != null ? CatalogueImageService.Url("devices", m.Id, m.ImageFile) : null))
             .ToListAsync(ct);
         return Result(items, p, size, total);
     }

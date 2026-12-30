@@ -5,10 +5,12 @@ import { Brand } from '../core/api.models';
 import { SellFlow } from '../core/sell-flow';
 import { StateView } from '../shared/state-view';
 import { Stepper } from '../shared/stepper';
+import { CatalogPicture } from '../shared/catalog-picture';
+import { PictureMode } from '../core/picture-mode';
 
 @Component({
   selector: 'app-brand-select',
-  imports: [Stepper, StateView],
+  imports: [Stepper, StateView, CatalogPicture],
   template: `
     <div class="container page">
       <app-stepper [current]="1" />
@@ -18,11 +20,13 @@ import { Stepper } from '../shared/stepper';
         @case ('error') { <app-state-view kind="error" [message]="error()" (retry)="load()" /> }
         @default {
           @if (brands().length === 0) {
-            <app-state-view kind="empty" message="No brands are available right now. Please check back soon or contact the shop." />
+            <app-state-view kind="empty" message="No brands are available right now. Please check back soon or contact the store." />
           } @else {
             <div class="grid">
               @for (b of brands(); track b.id) {
-                <button type="button" class="card choice" (click)="choose(b)"><span class="avatar">{{ b.name.charAt(0) }}</span>{{ b.name }}</button>
+                <button type="button" class="card choice" (click)="choose(b)">@if (pictures() === 'None') { <span class="avatar">{{ b.name.charAt(0) }}</span> }
+                  @else { <app-catalog-picture kind="brand" [name]="b.name" [url]="b.imageUrl" /> }
+                  {{ b.name }}</button>
               }
             </div>
           }
@@ -33,6 +37,7 @@ import { Stepper } from '../shared/stepper';
 })
 export class BrandSelect implements OnInit {
   private readonly api = inject(ApiService);
+  protected readonly pictures = inject(PictureMode).mode;
   private readonly flow = inject(SellFlow);
   private readonly router = inject(Router);
   protected readonly brands = signal<Brand[]>([]);

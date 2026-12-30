@@ -48,6 +48,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("AdminSeed__Password", SeedAdminPassword);
         Environment.SetEnvironmentVariable("Seed__SampleCatalogue", "true");
         Environment.SetEnvironmentVariable("Uploads__Path", UploadDir);
+        Environment.SetEnvironmentVariable("Uploads__MinCustomerPhotos", "0");   // most tests submit without photos
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Development");
@@ -101,6 +102,19 @@ public sealed class ApiFixture : IDisposable
         db.AdminUsers.Add(admin);
         await db.SaveChangesAsync();
         return admin;
+    }
+
+    /// <summary>Puts ID proof on a request (required before any payment).</summary>
+    public async Task AddIdProofAsync(int requestId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var r = await db.BuybackRequests.FirstAsync(x => x.Id == requestId);
+        r.IdType = "PAN"; r.IdNumber = "ABCDE1234F";
+        db.InspectionPhotos.Add(new InspectionPhoto { BuybackRequestId = requestId, Kind = MobileBuyback.Api.Domain.Enums.EvidenceKind.IdProof,
+            StoredFileName = "test.png", OriginalFileName = "test.png", ContentType = "image/png", SizeBytes = 1,
+            UploadedBy = MobileBuyback.Api.Domain.Enums.ChangeSource.Admin, UploadedByName = "Test" });
+        await db.SaveChangesAsync();
     }
 
     public async Task SetAdminActiveAsync(int adminId, bool active)

@@ -26,7 +26,7 @@ export class AdminApi {
     return this.http.put<void>(`${this.base}/buyback-requests/${id}/notes`, { notes });
   }
 
-  /** Saves the shop's final offer (moves the request to "Offer made"). */
+  /** Saves the store's final offer (moves the request to "Offer made"). */
   setOffer(id: number, amount: number, reason: string | null): Observable<RequestDetail> {
     return this.http.put<RequestDetail>(`${this.base}/buyback-requests/${id}/offer`, { amount, reason });
   }

@@ -18,21 +18,23 @@ export const ADMIN_ROUTES: Routes = [
           { path: 'requests/:id', title: 'Request details', loadComponent: () => import('./admin-request-detail').then(m => m.AdminRequestDetail) },
           {
             path: 'catalogue', loadComponent: () => import('./admin-section').then(m => m.AdminSection),
-            data: { heading: 'Phones and prices', links: [{ path: 'brands', label: 'Brands' }, { path: 'models', label: 'Models' }, { path: 'variants', label: 'Versions and base prices' }, { path: 'import', label: 'Import / export (Excel)' }] },
+            data: { heading: 'Phones and prices', links: [{ path: 'brands', label: 'Brands' }, { path: 'models', label: 'Models' }, { path: 'variants', label: 'Versions and base prices' }, { path: 'import', label: 'Import / export (Excel)' }, { path: 'pictures', label: 'Pictures' }] },
             children: [
               { path: '', pathMatch: 'full', redirectTo: 'brands' },
               { path: 'brands', title: 'Brands', loadComponent: () => import('./admin-brands').then(m => m.AdminBrands) },
               { path: 'models', title: 'Models', loadComponent: () => import('./admin-models').then(m => m.AdminModels) },
               { path: 'variants', title: 'Versions and base prices', loadComponent: () => import('./admin-variants').then(m => m.AdminVariants) },
+              { path: 'pictures', title: 'Pictures', loadComponent: () => import('./admin-pictures').then(m => m.AdminPictures) },
               { path: 'import', title: 'Import / export prices', loadComponent: () => import('./admin-import').then(m => m.AdminImport) },
             ],
           },
           {
             path: 'logistics', loadComponent: () => import('./admin-section').then(m => m.AdminSection),
-            data: { heading: 'Pickups and service area', links: [{ path: 'pickups', label: 'Pickup requests and times' }, { path: 'agents', label: 'Pickup agents' }, { path: 'inspection', label: 'Inspection requirements' }, { path: 'email', label: 'Email check' }, { path: 'pincodes', label: 'Service area (pincodes)' }] },
+            data: { heading: 'Pickups and service area', links: [{ path: 'pickups', label: 'Pickup requests and times' }, { path: 'agents', label: 'Pickup agents' }, { path: 'inspection', label: 'Inspection requirements' }, { path: 'email', label: 'Email check' }, { path: 'pincodes', label: 'Service area (pincodes)' }, { path: 'enquiries', label: 'Partner and internship forms' }] },
             children: [
               { path: '', pathMatch: 'full', redirectTo: 'pickups' },
               { path: 'pickups', title: 'Pickups', loadComponent: () => import('./admin-pickups').then(m => m.AdminPickups) },
+              { path: 'enquiries', title: 'Forms', loadComponent: () => import('./admin-enquiries').then(m => m.AdminEnquiries) },
               { path: 'agents', title: 'Pickup agents', loadComponent: () => import('./admin-agents').then(m => m.AdminAgents) },
               { path: 'inspection', title: 'Inspection requirements', loadComponent: () => import('./admin-inspection-settings').then(m => m.AdminInspectionSettings) },
               { path: 'email', title: 'Email check', loadComponent: () => import('./admin-email-test').then(m => m.AdminEmailTest) },

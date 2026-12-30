@@ -74,6 +74,23 @@ server {
         proxy_request_buffering on;
     }
 
+    # Brand and model pictures: a page shows many at once, so they are not rate limited.
+    location ~ ^/api/(brands|devices)/[0-9]+/image$ {
+        proxy_pass http://api:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    # Picture uploads by the owner (up to 2 MB).
+    location ~ ^/api/admin/(brands|devices)/[0-9]+/image$ {
+        limit_req zone=api_zone burst=10 nodelay;
+        client_max_body_size 3m;
+        proxy_pass http://api:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     # --- Website (Angular single-page app) ---
     root /usr/share/nginx/html;
 

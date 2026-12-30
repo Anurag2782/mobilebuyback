@@ -25,7 +25,7 @@ function matches(group: AbstractControl): ValidationErrors | null {
       <section class="card">
         <div class="profile">
           <div class="avatar-lg">{{ initial() }}</div>
-          <div><h2>{{ auth.session()?.displayName || 'Shop owner' }}</h2><p class="muted">{{ auth.session()?.email }}</p></div>
+          <div><h2>{{ auth.session()?.displayName || 'Store owner' }}</h2><p class="muted">{{ auth.session()?.email }}</p></div>
         </div>
         <p class="muted small" style="margin:1rem 0 0">You are signed in. For your safety your session ends automatically after a while. Use Log out on shared computers.</p>
       </section>

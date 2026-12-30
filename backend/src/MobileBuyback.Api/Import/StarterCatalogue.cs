@@ -17,7 +17,7 @@ public static class StarterCatalogue
 {
     public const string ResourceName = "MobileBuyback.Api.Import.StarterData.starter-phones.csv";
 
-    /// <summary>What the shop pays, as a share of what the phone would typically sell for second-hand (the rest is the shop's margin).</summary>
+    /// <summary>What the store pays, as a share of what the phone would typically sell for second-hand (the rest is the store's margin).</summary>
     public const decimal ShopShare = 0.80m;
     public const decimal MinFactor = 0.5m, MaxFactor = 1.5m;
 

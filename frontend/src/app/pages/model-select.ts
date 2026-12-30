@@ -6,10 +6,12 @@ import { SellFlow } from '../core/sell-flow';
 import { StateView } from '../shared/state-view';
 import { Stepper } from '../shared/stepper';
 import { Icon } from '../shared/icon';
+import { CatalogPicture } from '../shared/catalog-picture';
+import { PictureMode } from '../core/picture-mode';
 
 @Component({
   selector: 'app-model-select',
-  imports: [Stepper, StateView, RouterLink, Icon],
+  imports: [Stepper, StateView, RouterLink, Icon, CatalogPicture],
   template: `
     <div class="container page">
       <app-stepper [current]="1" />
@@ -30,7 +32,9 @@ import { Icon } from '../shared/icon';
             <div class="grid">
               @for (d of visible(); track d.id) {
                 <button type="button" class="card choice" (click)="choose(d)">
-                  <span class="avatar"><app-icon name="phone" [size]="24" /></span><strong>{{ d.name }}</strong>
+                  @if (pictures() === 'None') { <span class="avatar"><app-icon name="phone" [size]="24" /></span> }
+                  @else { <app-catalog-picture kind="device" [name]="d.name" [url]="d.imageUrl" /> }
+                  <strong>{{ d.name }}</strong>
                   @if (d.releaseYear) { <small>{{ d.releaseYear }}</small> }
                 </button>
               } @empty { <p class="muted">No model matches your search.</p> }
@@ -44,6 +48,7 @@ import { Icon } from '../shared/icon';
 export class ModelSelect implements OnInit {
   readonly id = input.required<string>();            // brand id from the URL
   private readonly api = inject(ApiService);
+  protected readonly pictures = inject(PictureMode).mode;
   private readonly flow = inject(SellFlow);
   private readonly router = inject(Router);
   protected readonly devices = signal<Device[]>([]);

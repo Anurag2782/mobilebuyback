@@ -8,7 +8,7 @@ import { Inspection, InspectionEvidence } from './management.models';
 const req = { phonePhotosRequired: true, minPhonePhotos: 2, maxPhonePhotos: 3, idTypeRequired: true, idNumberRequired: true, idPhotoRequired: true, maxIdPhotos: 1, idTypes: ['Aadhaar', 'PAN', 'Other'], agentCanBuy: true, agentMaxOffer: null, agentReopenHours: 24 };
 const photo = (id: number, kind: 'PhonePhoto' | 'IdProof') => ({ id, kind, fileName: `p${id}.jpg`, sizeBytes: 1000, uploadedBy: 'PickupAgent' as const, uploadedByName: 'Ravi Kumar', at: '2026-12-10T09:00:00Z' });
 const ev = (o: Partial<InspectionEvidence> = {}): InspectionEvidence => ({ requirements: req, phonePhotos: [], idPhotos: [], idType: null, idNumber: null, idRecordedByName: null, idRecordedAt: null, ...o });
-const insp = (e: InspectionEvidence) => ({ requestId: 9, evidence: e } as unknown as Inspection);
+const insp = (e: InspectionEvidence) => ({ requestId: 9, evidence: e, canEditId: true } as unknown as Inspection);
 
 async function setup(evidence: InspectionEvidence, canEdit = true, api: Record<string, unknown> = {}) {
   const stub = {
@@ -19,7 +19,7 @@ async function setup(evidence: InspectionEvidence, canEdit = true, api: Record<s
   };
   await TestBed.configureTestingModule({ imports: [InspectionEvidenceSection], providers: [{ provide: AdminManagementApi, useValue: stub }] }).compileComponents();
   const f = TestBed.createComponent(InspectionEvidenceSection);
-  f.componentRef.setInput('mode', 'agent'); f.componentRef.setInput('id', 5); f.componentRef.setInput('evidence', evidence); f.componentRef.setInput('canEdit', canEdit);
+  f.componentRef.setInput('mode', 'agent'); f.componentRef.setInput('id', 5); f.componentRef.setInput('evidence', evidence); f.componentRef.setInput('canEdit', canEdit); f.componentRef.setInput('canEditId', canEdit);
   const emitted: Inspection[] = []; f.componentInstance.updated.subscribe(d => emitted.push(d));
   await f.whenStable();
   const el = f.nativeElement as HTMLElement;

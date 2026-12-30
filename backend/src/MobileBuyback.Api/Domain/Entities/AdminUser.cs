@@ -13,6 +13,10 @@ public class AdminUser : BaseEntity
     /// <summary>Existing rows become Admin (the migration default), so nothing changes for the owner.</summary>
     public StaffRole Role { get; set; } = StaffRole.Admin;
     public string? Phone { get; set; }
+    /// <summary>Staff ID number shown against a request.</summary>
+    public string? StaffCode { get; set; }
+    /// <summary>Stored file name of the staff photo.</summary>
+    public string? PhotoFile { get; set; }
     /// <summary>Increased on logout and password change. Every login token carries the value it was issued with,
     /// so older tokens stop working immediately.</summary>
     public int TokenVersion { get; set; } = 1;

@@ -23,7 +23,7 @@ public class InspectionOptions
 /// (previous answer, who had given it, new answer, who changed it, why), and the price is recalculated from the corrected answers.
 /// The customer's original answers and estimate in the QuoteSnapshot are never touched.
 /// </summary>
-public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvider time, PhotoStorage storage, IOptions<UploadOptions> uploads)
+public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvider time, PhotoStorage storage, IOptions<UploadOptions> uploads, SaleCheckService checks)
 {
     private record Actor(int Id, string Name, ChangeSource Source);
 
@@ -79,12 +79,19 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
     /// <summary>Any change to the evidence (answers, photos, ID) means the inspection has to be confirmed again.</summary>
     private static void ReopenInspection(BuybackRequest r)
     {
-        //ReopenInspection(r);
+        r.InspectionCompletedAt = null; r.InspectionByAdminId = null; r.InspectionByName = null;
+        r.InspectedAmount = null; r.InspectionOutcome = null; r.InspectionAnswersJson = null; r.InspectionRulesJson = null;
     }
 
     private static List<QuestionDef> Defs(IEnumerable<ConditionQuestion> all) =>
         all.Where(q => q.IsActive).Select(q => new { q, opts = q.Options.Where(o => o.IsActive).ToList() }).Where(x => x.opts.Count > 0)
-            .Select(x => new QuestionDef(x.q.Id, x.q.Code, x.q.Text, x.q.SelectionType, x.q.IsRequired, x.opts.Select(o => o.Id).ToList())).ToList();
+            .Select(x => new QuestionDef(x.q.Id, x.q.Code, x.q.Text, x.q.SelectionType, x.q.IsRequired, x.opts.Select(o => o.Id).ToList(), x.q.ShowWhenOptionId)).ToList();
+
+    private static List<QuestionDef> Missing(List<QuestionDef> defs, Dictionary<int, IReadOnlyList<int>> current)
+    {
+        var visible = AnswerValidator.VisibleQuestions(defs, current.Values.SelectMany(v => v));
+        return InspectionRules.MissingMandatory(defs.Where(d => visible.Contains(d.Id)).ToList(), current);
+    }
 
     /// <summary>The customer's own answers from the frozen snapshot, matched to today's question/option ids by their codes.</summary>
     private static Dictionary<int, List<int>> CustomerOriginal(BuybackRequest r, IEnumerable<ConditionQuestion> all)
@@ -133,11 +140,12 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
             return new InspectionQuestionDto(q.Id, q.Text, q.HelpText, q.SelectionType, q.IsRequired,
                 q.Options.Where(o => o.IsActive).OrderBy(o => o.SortOrder).Select(o => new InspectionOptionDto(o.Id, o.Label)).ToList(),
                 rows.Select(a => a.ConditionOptionId).ToList(), rows.FirstOrDefault()?.SetBy, rows.FirstOrDefault()?.SetByName,
-                original.TryGetValue(q.Id, out var orig) ? orig : new List<int>());
+                original.TryGetValue(q.Id, out var orig) ? orig : new List<int>(), q.ShowWhenOptionId);
         }).ToList();
 
         InspectionPreviewDto? preview = null;
-        if (showPrice)
+        var confirmed = r.InspectionCompletedAt is not null;
+        if (showPrice && confirmed)
         {
             try
             {
@@ -149,7 +157,7 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
             catch (ApiException) { /* e.g. the phone was switched off since: the screen still works, just without a price preview */ }
         }
 
-        var changes = r.AnswerChanges.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
+        var changes = r.AnswerChanges.Where(_ => confirmed).OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
             .Select(c => new AnswerChangeDto(c.Id, c.QuestionText, c.PreviousAnswer, c.PreviousSetBy, c.PreviousSetByName, c.NewAnswer, c.ChangedBy, c.ChangedByName, c.Reason, c.CreatedAt)).ToList();
 
         var req = ToRequirements(await SettingsRowAsync(ct));
@@ -158,16 +166,17 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
         var idPhotos = r.InspectionPhotos.Where(p => p.Kind == EvidenceKind.IdProof).OrderBy(p => p.Id).Select(Map).ToList();
         var evidence = new InspectionEvidenceDto(req, phonePhotos, idPhotos, r.IdType, r.IdNumber, r.IdRecordedByName, r.IdRecordedAt);
 
-        var todo = InspectionRules.MissingMandatory(defs, current).Select(q => "Answer: " + q.Text).ToList();
-        todo.AddRange(IdProofRules.MissingEvidence(req, phonePhotos.Count, idPhotos.Count, r.IdType, r.IdNumber));
+        var todo = Missing(defs, current).Select(q => "Answer: " + q.Text).ToList();
+        todo.AddRange(IdProofRules.MissingEvidence(SaleCheckService.PhoneOnly(req), phonePhotos.Count, idPhotos.Count, r.IdType, r.IdNumber));
         return new InspectionDto(r.Id, r.Reference, r.Status, InspectionRules.StatusAllows(r.Status), questions,
-            todo, r.InspectionCompletedAt, r.InspectionByName, changes, preview, evidence);
+            todo, r.InspectionCompletedAt, r.InspectionByName, changes, preview, evidence, r.Status == RequestStatus.Accepted);
     }
 
     public async Task<InspectionDto> GetAsync(int requestId, bool showPrice, CancellationToken ct)
     {
         var r = await LoadAsync(requestId, ct);
         var all = await QuestionsAsync(ct);
+        all = all.Where(q => AnswerValidator.AppliesToModel(q.ModelKeywords, r.QuoteSnapshot!.ModelName)).ToList();
         await SeedAsync(r, all, ct);          // idempotent: copies the customer's answers the first time the inspection is opened
         return await BuildAsync(r, all, showPrice, ct);
     }
@@ -177,6 +186,7 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
         var actor = await ActorAsync(adminId, ct);
         var r = await LoadAsync(requestId, ct);
         var all = await QuestionsAsync(ct);
+        all = all.Where(q => AnswerValidator.AppliesToModel(q.ModelKeywords, r.QuoteSnapshot!.ModelName)).ToList();
         await SeedAsync(r, all, ct);
         if (!InspectionRules.StatusAllows(r.Status))
             throw Refused("status", $"Answers cannot be changed while the request is {r.Status}. Move it back to Under review first if the offer must be revised.");
@@ -218,6 +228,13 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
             lines.Add($"{q.Text}: {prevText} → {newText}");
         }
 
+        var visibleNow = AnswerValidator.VisibleQuestions(defs, r.Answers.Select(a => a.ConditionOptionId));
+        foreach (var a in r.Answers.Where(a => defs.Any(d => d.Id == a.ConditionQuestionId) && !visibleNow.Contains(a.ConditionQuestionId)).ToList())
+        {
+            r.Answers.Remove(a); db.RequestAnswers.Remove(a);
+            lines.Add($"{a.QuestionText}: removed (no longer asked)");
+        }
+
         // Any change means the inspection must be confirmed again.
         r.InspectionCompletedAt = null; r.InspectionByAdminId = null; r.InspectionByName = null;
         r.InspectedAmount = null; r.InspectionOutcome = null; r.InspectionAnswersJson = null; r.InspectionRulesJson = null;
@@ -235,14 +252,16 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
         var actor = await ActorAsync(adminId, ct);
         var r = await LoadAsync(requestId, ct);
         var all = await QuestionsAsync(ct);
+        all = all.Where(q => AnswerValidator.AppliesToModel(q.ModelKeywords, r.QuoteSnapshot!.ModelName)).ToList();
         await SeedAsync(r, all, ct);
         if (!InspectionRules.StatusAllows(r.Status))
             throw Refused("status", $"The inspection cannot be completed while the request is {r.Status}.");
 
         var defs = Defs(all);
         var req = ToRequirements(await SettingsRowAsync(ct));
-        var todo = InspectionRules.MissingMandatory(defs, CurrentMap(r)).Select(q => "Answer: " + q.Text).ToList();
-        todo.AddRange(IdProofRules.MissingEvidence(req, r.InspectionPhotos.Count(p => p.Kind == EvidenceKind.PhonePhoto),
+        if (actor.Source == ChangeSource.PickupAgent) await checks.EnsureArrivalAsync(r.Id, actor.Id, ct);
+        var todo = Missing(defs, CurrentMap(r)).Select(q => "Answer: " + q.Text).ToList();
+        todo.AddRange(IdProofRules.MissingEvidence(SaleCheckService.PhoneOnly(req), r.InspectionPhotos.Count(p => p.Kind == EvidenceKind.PhonePhoto),
             r.InspectionPhotos.Count(p => p.Kind == EvidenceKind.IdProof), r.IdType, r.IdNumber));
         if (todo.Count > 0) throw Refused("inspection", "Still to do: " + string.Join("; ", todo));
 
@@ -251,6 +270,7 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
         var snap = QuoteSnapshotBuilder.Build(c.Brand, c.Model, c.RamGb, c.StorageGb, c.Request, c.Result);
 
         var now = time.GetUtcNow().UtcDateTime;
+        r.FirstInspectedAt ??= now;
         r.InspectionCompletedAt = now; r.InspectionByAdminId = actor.Id; r.InspectionByName = actor.Name;
         r.InspectedAmount = c.Result.FinalEstimate; r.InspectionOutcome = c.Result.Outcome;
         r.InspectionAnswersJson = snap.AnswersJson; r.InspectionRulesJson = snap.AppliedRulesJson;
@@ -268,6 +288,14 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
     }
 
     // ---------------- photos of the phone and of the seller's ID ----------------
+    private static void EnsureCanChange(BuybackRequest r, EvidenceKind kind)
+    {
+        if (kind == EvidenceKind.PhonePhoto && !InspectionRules.StatusAllows(r.Status))
+            throw Refused("status", $"Photos of the phone cannot be changed while the request is {r.Status}.");
+        if (kind == EvidenceKind.IdProof && r.Status != RequestStatus.Accepted)
+            throw Refused("status", "ID proof is taken only after the customer has accepted the final price.");
+    }
+
     private static string Label(EvidenceKind k) => k == EvidenceKind.PhonePhoto ? "Phone photo" : "ID proof photo";
 
     public async Task<InspectionDto> AddPhotoAsync(int requestId, int adminId, EvidenceKind kind, IFormFile file, bool showPrice, CancellationToken ct)
@@ -275,8 +303,9 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
         var actor = await ActorAsync(adminId, ct);
         var r = await LoadAsync(requestId, ct);
         var all = await QuestionsAsync(ct);
+        all = all.Where(q => AnswerValidator.AppliesToModel(q.ModelKeywords, r.QuoteSnapshot!.ModelName)).ToList();
         await SeedAsync(r, all, ct);
-        if (!InspectionRules.StatusAllows(r.Status)) throw Refused("status", $"Photos cannot be changed while the request is {r.Status}.");
+        EnsureCanChange(r, kind);
 
         var settings = await SettingsRowAsync(ct);
         var max = kind == EvidenceKind.PhonePhoto ? settings.MaxPhonePhotos : settings.MaxIdPhotos;
@@ -294,7 +323,7 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
             Kind = kind, StoredFileName = stored.StoredFileName, OriginalFileName = Cap(stored.OriginalFileName, 260), ContentType = stored.ContentType, SizeBytes = stored.SizeBytes,
             UploadedBy = actor.Source, UploadedByAdminId = actor.Id, UploadedByName = actor.Name,
         });
-        ReopenInspection(r);
+        // Adding a photo only adds evidence, so a completed inspection stays completed.
         r.StatusHistory.Add(new RequestStatusHistory { FromStatus = r.Status, ToStatus = r.Status, ChangedByAdminId = actor.Id, Note = $"{Label(kind)} added by {actor.Name} ({actor.Source})" });
         try { await db.SaveChangesAsync(ct); }
         catch { storage.DeleteQuietly(new[] { stored }); throw; }       // never leave an orphan file behind
@@ -306,11 +335,12 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
         var actor = await ActorAsync(adminId, ct);
         var r = await LoadAsync(requestId, ct);
         var all = await QuestionsAsync(ct);
+        all = all.Where(q => AnswerValidator.AppliesToModel(q.ModelKeywords, r.QuoteSnapshot!.ModelName)).ToList();
         var photo = r.InspectionPhotos.FirstOrDefault(p => p.Id == photoId) ?? throw ApiException.NotFound("Photo");
-        if (!InspectionRules.StatusAllows(r.Status)) throw Refused("status", $"Photos cannot be changed while the request is {r.Status}.");
+        EnsureCanChange(r, photo.Kind);
 
         r.InspectionPhotos.Remove(photo); db.InspectionPhotos.Remove(photo);
-        ReopenInspection(r);
+        if (photo.Kind == EvidenceKind.PhonePhoto) ReopenInspection(r);
         r.StatusHistory.Add(new RequestStatusHistory { FromStatus = r.Status, ToStatus = r.Status, ChangedByAdminId = actor.Id, Note = $"{Label(photo.Kind)} removed by {actor.Name} ({actor.Source})" });
         await db.SaveChangesAsync(ct);
         storage.DeleteQuietly(new[] { new StoredPhoto(photo.StoredFileName, photo.OriginalFileName, photo.ContentType, photo.SizeBytes) });
@@ -323,8 +353,9 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
         var actor = await ActorAsync(adminId, ct);
         var r = await LoadAsync(requestId, ct);
         var all = await QuestionsAsync(ct);
+        all = all.Where(q => AnswerValidator.AppliesToModel(q.ModelKeywords, r.QuoteSnapshot!.ModelName)).ToList();
         await SeedAsync(r, all, ct);
-        if (!InspectionRules.StatusAllows(r.Status)) throw Refused("status", $"ID details cannot be changed while the request is {r.Status}.");
+        EnsureCanChange(r, EvidenceKind.IdProof);
 
         var allowed = IdProofRules.ParseTypes((await SettingsRowAsync(ct)).IdTypes);
         var errors = IdProofRules.ValidateIdentity(req.IdType, req.IdNumber, allowed);
@@ -338,7 +369,6 @@ public class InspectionService(AppDbContext db, QuoteService quotes, TimeProvide
             r.IdNumber = number.Length == 0 ? null : IdProofRules.Store(r.IdType, number);
             r.IdRecordedByAdminId = actor.Id; r.IdRecordedByName = actor.Name; r.IdRecordedAt = time.GetUtcNow().UtcDateTime;
         }
-        ReopenInspection(r);
         // the history never contains the ID number itself
         r.StatusHistory.Add(new RequestStatusHistory { FromStatus = r.Status, ToStatus = r.Status, ChangedByAdminId = actor.Id,
             Note = r.IdType is null ? $"ID details cleared by {actor.Name} ({actor.Source})" : $"ID details recorded by {actor.Name} ({actor.Source}): type {r.IdType}" });

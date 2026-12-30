@@ -9,7 +9,7 @@ public class StarterRequest
     [Range(0.5, 1.5)] public decimal PriceFactor { get; set; } = 1m;
 }
 
-/// <summary>Like the Excel preview, plus how many phones of the starter list the shop already has (those are never touched).</summary>
+/// <summary>Like the Excel preview, plus how many phones of the starter list the store already has (those are never touched).</summary>
 public record StarterPreviewResponse(IReadOnlyList<string> FileErrors, IReadOnlyList<ImportRowDto> Rows, ImportSummary Summary, int AlreadyInCatalogue, int TotalInStarterList);
 
 /// <summary>How many of a brand's versions customers can see right now.</summary>

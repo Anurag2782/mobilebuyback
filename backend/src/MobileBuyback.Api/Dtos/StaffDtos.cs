@@ -35,7 +35,7 @@ public record PickupAssignmentDto(int Id, int AgentId, string AgentName, string 
 // ----- agent: own pickups only -----
 /// <summary>CollectBlockedReason: why "Mark phone collected" is not allowed right now (null = allowed).</summary>
 public record AgentPickupDto(PickupInfoDto Pickup, int RequestId, string Reference, string CustomerName, string CustomerMobile, string Device,
-    RequestStatus RequestStatus, bool InspectionDone, string? CollectBlockedReason);
+    RequestStatus RequestStatus, bool InspectionDone, string? CollectBlockedReason, bool Arrived);
 
 public class AgentCompleteRequest { [MaxLength(1000)] public string? Note { get; set; } }
 

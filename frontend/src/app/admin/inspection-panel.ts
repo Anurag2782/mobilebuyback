@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal , effect, untracked } from '@angular/core';
+import { visibleQuestions } from '../core/condition-form';
 import { FormsModule } from '@angular/forms';
 import { friendlyError } from '../core/api.service';
 import { InrPipe } from '../shared/inr.pipe';
@@ -32,7 +33,7 @@ import { ChangeSource, Inspection, InspectionQuestion } from './management.model
             <ul>@for (m of d.missingRequired; track m) { <li>{{ m }}</li> }</ul></div>
         }
 
-        @for (q of d.questions; track q.id) {
+        @for (q of shownQuestions(); track q.id) {
           <fieldset class="question insp-q" [class.insp-q--changed]="changed(q)" [disabled]="!d.canEdit || busy()">
             <legend>{{ q.text }} @if (q.isRequired) { <span class="badge badge--new">Required</span> }</legend>
             @if (q.helpText) { <p class="muted small">{{ q.helpText }}</p> }
@@ -57,7 +58,7 @@ import { ChangeSource, Inspection, InspectionQuestion } from './management.model
           </fieldset>
         }
 
-        <app-inspection-evidence [mode]="mode()" [id]="id()" [evidence]="d.evidence" [canEdit]="d.canEdit" (updated)="onEvidence($event)" />
+        <app-inspection-evidence [mode]="mode()" [id]="id()" [evidence]="d.evidence" [canEdit]="d.canEdit" [canEditId]="d.canEditId" [showId]="mode() === 'admin'" (updated)="onEvidence($event)" />
 
         @if (d.canEdit) {
           @if (dirtyCount() > 0) {
@@ -101,6 +102,8 @@ import { ChangeSource, Inspection, InspectionQuestion } from './management.model
 export class InspectionPanel implements OnInit {
   readonly mode = input.required<'admin' | 'agent'>();
   readonly id = input.required<number>();
+  /** Request status on the owner's page: when it changes (e.g. to Accepted) the panel reloads. */
+  readonly status = input<string>();
   readonly changed$ = output<void>({ alias: 'changed' });
   private readonly api = inject(AdminManagementApi);
 
@@ -115,6 +118,17 @@ export class InspectionPanel implements OnInit {
   protected readonly dirty = computed(() => (this.data()?.questions ?? []).filter(q => this.changed(q)));
   protected readonly dirtyCount = computed(() => this.dirty().length);
   protected readonly touchesCustomer = computed(() => this.dirty().some(q => q.setBy === 'Customer' && q.selectedOptionIds.length > 0));
+
+  protected readonly shownQuestions = computed(() => visibleQuestions(this.data()?.questions ?? [], Object.values(this.working()).flat()));
+
+  constructor() {
+    let seen: string | undefined;
+    effect(() => {
+      const s = this.status();
+      if (seen !== undefined && s !== seen) untracked(() => this.load());
+      seen = s;
+    });
+  }
 
   ngOnInit(): void { this.load(); }
 

@@ -9,6 +9,8 @@ export class SellFlow {
   readonly variant = signal<Variant | null>(null);
   readonly questions = signal<Question[] | null>(null);
   readonly optionIds = signal<number[] | null>(null);
+  /** Photos of the phone, added before the estimate and sent with the request. */
+  readonly photos = signal<File[]>([]);
   readonly quote = signal<Quote | null>(null);
   readonly submission = signal<Submission | null>(null);
   /** The mobile number just used, so "Track my request" can be pre-filled. */
@@ -21,11 +23,12 @@ export class SellFlow {
     this.optionIds.set(null);
     this.quote.set(null);
     this.submission.set(null);
+    this.photos.set([]);
   }
 
   reset(): void {
     this.brand.set(null); this.device.set(null); this.variant.set(null);
-    this.optionIds.set(null); this.quote.set(null); this.submission.set(null); this.contactMobile.set('');
+    this.optionIds.set(null); this.quote.set(null); this.submission.set(null); this.contactMobile.set(''); this.photos.set([]);
     // questions are kept: they rarely change and saving a request makes the next one faster
   }
 }

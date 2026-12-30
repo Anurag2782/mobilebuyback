@@ -41,6 +41,11 @@ services:
       Shop__Phone: ${SHOP_PHONE}
       Shop__Address: ${SHOP_ADDRESS}
       Shop__Gstin: ${SHOP_GSTIN:-}
+      Sms__Provider: ${SMS_PROVIDER:-}
+      Sms__AuthKey: ${SMS_AUTH_KEY:-}
+      Sms__TemplateId: ${SMS_TEMPLATE_ID:-}
+      Email__Host: ${EMAIL_HOST:-smtp.gmail.com}
+      Email__Port: ${EMAIL_PORT:-587}
       Email__User: ${EMAIL_USER:-}
       Email__Password: ${EMAIL_APP_PASSWORD:-}
       Email__FromName: ${SHOP_NAME}

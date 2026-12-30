@@ -2,7 +2,7 @@ using MobileBuyback.Api.Domain.Enums;
 
 namespace MobileBuyback.Api.Domain.Entities;
 
-/// <summary>A pincode the shop serves for home pickup. The list is managed by the owner (or imported from Excel/CSV).</summary>
+/// <summary>A pincode the store serves for home pickup. The list is managed by the owner (or imported from Excel/CSV).</summary>
 public class ServiceablePincode : BaseEntity
 {
     public string Pincode { get; set; } = "";      // 6 digits
@@ -45,6 +45,8 @@ public class PickupBooking : BaseEntity
     public int? AssignedAgentId { get; set; }
     public string? AssignedAgentName { get; set; }
     /// <summary>Who physically collected the phone / bought it from the customer. Set once, when the pickup is completed.</summary>
+    /// <summary>When the agent said they reached the customer.</summary>
+    public DateTime? ArrivedAt { get; set; }
     public int? CollectedByAdminId { get; set; }
     public string? CollectedByName { get; set; }
     public DateTime? CollectedAt { get; set; }

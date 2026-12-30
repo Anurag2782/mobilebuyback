@@ -15,7 +15,7 @@ namespace MobileBuyback.Api.Admin;
 /// and request + history + payment are saved together in one database transaction.
 /// </summary>
 public class AdminWorkflowService(AppDbContext db, AdminRequestService requests, TimeProvider time, IOptions<InspectionOptions> inspection,
-    MobileBuyback.Api.Invoicing.InvoiceService invoices)
+    MobileBuyback.Api.Invoicing.InvoiceService invoices, MobileBuyback.Api.Quotes.SaleCheckService checks)
 {
     private static string Rs(decimal v) => "Rs " + v.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -70,6 +70,7 @@ public class AdminWorkflowService(AppDbContext db, AdminRequestService requests,
         var problems = StatusChangeRules.Validate(r.Status, to, note, r.FinalOfferAmount, paid);
         if (problems.Count > 0) throw Refused("status", problems);
 
+        if (to == RequestStatus.Completed) await checks.EnsureIdAsync(r, ct);
         var from = r.Status;
         r.Status = to;
         r.StatusHistory.Add(new RequestStatusHistory
@@ -89,6 +90,8 @@ public class AdminWorkflowService(AppDbContext db, AdminRequestService requests,
         if (!PaymentRules.StatusAllows(r.Status))
             throw Refused("status", new[] { "Payments can only be recorded after the customer has accepted the offer." });
 
+        await checks.EnsureIdAsync(r, ct);
+        await checks.EnsurePaymentCodeAsync(r, ct);
         var now = time.GetUtcNow().UtcDateTime;
         var paidAt = PaymentRules.NormalizePaidAt(body.PaidAt, now);
         var reference = string.IsNullOrWhiteSpace(body.PaymentReference) ? null : body.PaymentReference.Trim();

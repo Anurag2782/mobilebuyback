@@ -1,3 +1,4 @@
+import { AgentBuy } from './agent-id-proof';
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ const OPEN: RequestStatus[] = ['New', 'UnderReview', 'OfferMade'];
  */
 @Component({
   selector: 'app-agent-sale-panel',
-  imports: [FormsModule, InrPipe, DatePipe],
+  imports: [FormsModule, InrPipe, DatePipe, AgentBuy],
   template: `
     @if (loadError()) { <div class="banner banner--error" role="alert">{{ loadError() }}</div> }
     @if (s(); as d) {
@@ -34,7 +35,7 @@ const OPEN: RequestStatus[] = ['New', 'UnderReview', 'OfferMade'];
 
           @if (isOpen(d)) {
             @if (!d.inspectionCompleted) {
-              <div class="banner banner--warn">Complete the inspection above (answers, photos and ID) before you make an offer.</div>
+              <div class="banner banner--warn">Complete the inspection above (answers and photos) before you make an offer.</div>
             } @else {
               <h4>{{ d.status === 'OfferMade' ? 'Change the offer' : 'Make the offer' }}</h4>
               <label class="field"><span class="field__label">Your offer (₹)</span>
@@ -57,7 +58,9 @@ const OPEN: RequestStatus[] = ['New', 'UnderReview', 'OfferMade'];
           }
 
           @if (d.status === 'Accepted') {
-            <h4>Take the payment</h4>
+            <h4>ID proof and payment</h4>
+            <app-agent-buy [pickupId]="pickupId()" />
+            <h4>Record the payment</h4>
             @if (remaining(d) > 0) {
               <label class="field"><span class="field__label">Amount paid now (₹)</span>
                 <input class="input" type="number" inputmode="decimal" min="0" step="1" [(ngModel)]="payAmount" name="payAmount" /></label>

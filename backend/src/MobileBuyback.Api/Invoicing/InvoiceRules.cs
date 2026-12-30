@@ -28,5 +28,5 @@ public static class InvoiceRules
 
     public const string Declaration =
         "I confirm that I am the lawful owner of the mobile phone described above, that it is free of any loan, lien or police/court case, " +
-        "that I sold it to the shop of my own free will for the amount stated, and that I have received the payment shown.";
+        "that I sold it to the store of my own free will for the amount stated, and that I have received the payment shown.";
 }

@@ -17,7 +17,7 @@ public class PincodeService(AppDbContext db)
         var hit = await db.ServiceablePincodes.AsNoTracking().FirstOrDefaultAsync(p => p.Pincode == pin && p.IsActive, ct);
         return hit is not null
             ? new PincodeCheckResponse(pin, true, hit.Area, $"Good news! We offer home pickup in {(hit.Area ?? pin)}.")
-            : new PincodeCheckResponse(pin, false, null, "Sorry, we do not offer home pickup at this pincode yet. You can still visit our shop.");
+            : new PincodeCheckResponse(pin, false, null, "Sorry, we do not offer home pickup at this pincode yet. You can still visit our store.");
     }
 
     // ---------------- admin ----------------

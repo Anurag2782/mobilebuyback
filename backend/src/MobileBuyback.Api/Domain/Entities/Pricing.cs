@@ -47,7 +47,7 @@ public class PricingSettings : BaseEntity
     public bool PercentageBonusesEnabled { get; set; } = true;
     public int PricingVersion { get; set; } = 1;
     public string Disclaimer { get; set; } =
-        "This is an indicative estimate only. The final price is decided by the shop after physical inspection.";
+        "This is an indicative estimate only. The final price is decided by the store after physical inspection.";
 }
 
 /// <summary>Audit trail so the admin can see who changed which rule and when.</summary>

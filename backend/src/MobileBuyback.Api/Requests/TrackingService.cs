@@ -8,7 +8,7 @@ using MobileBuyback.Api.Logistics;
 namespace MobileBuyback.Api.Requests;
 
 /// <summary>"Where is my request?" The customer proves it is theirs with the reference number AND the mobile number they gave.</summary>
-public class TrackingService(AppDbContext db, IOptions<ShopOptions> shop)
+public class TrackingService(AppDbContext db, IOptions<ShopOptions> shop, MobileBuyback.Api.Admin.StaffProfileService staff)
 {
     public async Task<TrackingResponse> TrackAsync(string? reference, string? mobile, CancellationToken ct)
     {
@@ -27,6 +27,8 @@ public class TrackingService(AppDbContext db, IOptions<ShopOptions> shop)
             r.Status, view.StatusTitle, view.StatusMessage, r.EstimatedAmount, r.FinalOfferAmount, r.FinalOfferReason, r.Payments.Sum(p => p.Amount), r.CreatedAt,
             view.Steps.ToList(),
             pb is null ? null : new PickupTrackingDto(pb.Status, when!, pb.AddressLine, pb.Pincode),
-            s.Name, s.Phone, s.Address);
+            s.Name, s.Phone, s.Address,
+            // staff details appear once a pickup person is on the way
+            pb?.AssignedAgentId is null && pb?.CollectedByAdminId is null ? Array.Empty<StaffProfileDto>() : await staff.PeopleAsync(r.Id, ct));
     }
 }

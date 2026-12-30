@@ -5,18 +5,18 @@ export type { QuestionCategory };
 
 export type ValueKind = 'Fixed' | 'Percentage';
 
-export interface BrandAdmin { id: number; name: string; slug: string; isActive: boolean; sortOrder: number; modelCount: number; }
+export interface BrandAdmin { id: number; name: string; slug: string; isActive: boolean; sortOrder: number; modelCount: number; imageUrl: string | null; }
 export interface SaveBrand { name: string; isActive: boolean; sortOrder: number; }
 
-export interface DeviceAdmin { id: number; brandId: number; brandName: string; name: string; slug: string; releaseYear: number | null; description: string | null; isActive: boolean; variantCount: number; }
+export interface DeviceAdmin { id: number; brandId: number; brandName: string; name: string; slug: string; releaseYear: number | null; description: string | null; isActive: boolean; variantCount: number; imageUrl: string | null; }
 export interface SaveDevice { brandId: number; name: string; releaseYear: number | null; description: string | null; isActive: boolean; }
 
 export interface VariantAdmin { id: number; deviceModelId: number; modelName: string; brandName: string; ramGb: number; storageGb: number; baseBuybackValue: number; baseValueUpdatedAt: string; isActive: boolean; }
 export interface SaveVariant { deviceModelId: number; ramGb: number; storageGb: number; baseBuybackValue: number; isActive: boolean; }
 
 export interface OptionAdmin { id: number; questionId: number; code: string; label: string; description: string | null; isActive: boolean; sortOrder: number; ruleCount: number; }
-export interface QuestionAdmin { id: number; code: string; text: string; helpText: string | null; category: QuestionCategory; selectionType: SelectionType; isRequired: boolean; isActive: boolean; sortOrder: number; options: OptionAdmin[]; }
-export interface SaveQuestion { text: string; helpText: string | null; category: QuestionCategory; selectionType: SelectionType; isRequired: boolean; isActive: boolean; sortOrder: number; }
+export interface QuestionAdmin { id: number; code: string; text: string; helpText: string | null; category: QuestionCategory; selectionType: SelectionType; isRequired: boolean; isActive: boolean; sortOrder: number; options: OptionAdmin[]; showWhenOptionId: number | null; modelKeywords: string | null; }
+export interface SaveQuestion { text: string; helpText: string | null; category: QuestionCategory; selectionType: SelectionType; isRequired: boolean; showWhenOptionId: number | null; modelKeywords: string | null; isActive: boolean; sortOrder: number; }
 export interface SaveOption { label: string; description: string | null; isActive: boolean; sortOrder: number; }
 
 export interface PricingRuleAdmin {
@@ -64,7 +64,7 @@ export type AssignmentStatus = 'Active' | 'Reassigned' | 'Completed' | 'Cancelle
 export interface PickupAssignment { id: number; agentId: number; agentName: string; assignedByName: string; status: AssignmentStatus; assignedAt: string; endedAt: string | null; note: string | null; }
 export interface AgentPickup {
   pickup: PickupInfo; requestId: number; reference: string; customerName: string; customerMobile: string; device: string;
-  requestStatus: RequestStatus; inspectionDone: boolean; collectBlockedReason: string | null;
+  requestStatus: RequestStatus; inspectionDone: boolean; collectBlockedReason: string | null; arrived: boolean;
 }
 export interface AgentComplete { note: string | null; }
 
@@ -74,7 +74,7 @@ export type ChangeSource = 'Customer' | 'PickupAgent' | 'Admin';
 export interface InspectionOption { id: number; label: string; }
 export interface InspectionQuestion {
   id: number; text: string; helpText: string | null; selectionType: SelectionType; isRequired: boolean; options: InspectionOption[];
-  selectedOptionIds: number[]; setBy: ChangeSource | null; setByName: string | null; customerOptionIds: number[];
+  selectedOptionIds: number[]; setBy: ChangeSource | null; setByName: string | null; customerOptionIds: number[]; showWhenOptionId: number | null;
 }
 export interface AnswerChange {
   id: number; question: string; previousAnswer: string; previousSetBy: ChangeSource | null; previousSetByName: string | null;
@@ -84,7 +84,7 @@ export interface InspectionPreview { estimate: number | null; outcome: QuoteOutc
 export interface Inspection {
   requestId: number; reference: string; requestStatus: RequestStatus; canEdit: boolean; questions: InspectionQuestion[]; missingRequired: string[];
   completedAt: string | null; completedByName: string | null; changes: AnswerChange[]; preview: InspectionPreview | null;
-  evidence: InspectionEvidence;
+  evidence: InspectionEvidence; canEditId: boolean;
 }
 export interface AnswerInput { questionId: number; optionIds: number[]; }
 export interface SaveInspection { answers: AnswerInput[]; reason: string | null; }

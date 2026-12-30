@@ -24,14 +24,14 @@ import { Stepper } from '../shared/stepper';
             <p class="muted">{{ q.ramGb }} GB RAM / {{ q.storageGb }} GB storage</p>
 
             @if (updated()) {
-              <div class="banner banner--info" role="status">The estimate was updated because the shop's prices changed. Please review it below.</div>
+              <div class="banner banner--info" role="status">The estimate was updated because the store's prices changed. Please review it below.</div>
             }
 
             @if (q.outcome === 'Ineligible') {
               <div class="banner banner--error" role="alert">
                 <strong>We can't buy this phone as described.</strong>
                 <ul>@for (r of q.ineligibleReasons; track r) { <li>{{ r }}</li> }</ul>
-                <p>If your answers were a mistake you can change them, or contact the shop to discuss.</p>
+                <p>If your answers were a mistake you can change them, or contact the store to discuss.</p>
               </div>
               <a class="btn btn--secondary" routerLink="/sell/condition">Change my answers</a>
               <a class="btn btn--ghost" routerLink="/sell">Start over</a>

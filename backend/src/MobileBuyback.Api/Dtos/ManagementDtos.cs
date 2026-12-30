@@ -4,7 +4,7 @@ using MobileBuyback.Api.Domain.Enums;
 namespace MobileBuyback.Api.Dtos;
 
 // ----- Catalogue -----
-public record BrandAdminDto(int Id, string Name, string Slug, bool IsActive, int SortOrder, int ModelCount);
+public record BrandAdminDto(int Id, string Name, string Slug, bool IsActive, int SortOrder, int ModelCount, string? ImageUrl);
 public class SaveBrandRequest
 {
     [Required, MaxLength(100)] public string Name { get; set; } = "";
@@ -12,7 +12,7 @@ public class SaveBrandRequest
     [Range(0, 10000)] public int SortOrder { get; set; }
 }
 
-public record DeviceAdminDto(int Id, int BrandId, string BrandName, string Name, string Slug, int? ReleaseYear, string? Description, bool IsActive, int VariantCount);
+public record DeviceAdminDto(int Id, int BrandId, string BrandName, string Name, string Slug, int? ReleaseYear, string? Description, bool IsActive, int VariantCount, string? ImageUrl);
 public class SaveDeviceRequest
 {
     [Range(1, int.MaxValue)] public int BrandId { get; set; }
@@ -36,7 +36,7 @@ public class SaveVariantRequest
 // ----- Questionnaire -----
 public record OptionAdminDto(int Id, int QuestionId, string Code, string Label, string? Description, bool IsActive, int SortOrder, int RuleCount);
 public record QuestionAdminDto(int Id, string Code, string Text, string? HelpText, QuestionCategory Category, SelectionType SelectionType,
-    bool IsRequired, bool IsActive, int SortOrder, IReadOnlyList<OptionAdminDto> Options);
+    bool IsRequired, bool IsActive, int SortOrder, IReadOnlyList<OptionAdminDto> Options, int? ShowWhenOptionId, string? ModelKeywords);
 public class SaveQuestionRequest
 {
     [Required, MaxLength(300)] public string Text { get; set; } = "";
@@ -44,6 +44,8 @@ public class SaveQuestionRequest
     public QuestionCategory Category { get; set; } = QuestionCategory.Other;
     public SelectionType SelectionType { get; set; } = SelectionType.Single;
     public bool IsRequired { get; set; } = true;
+    public int? ShowWhenOptionId { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(200)] public string? ModelKeywords { get; set; }
     public bool IsActive { get; set; } = true;
     [Range(0, 10000)] public int SortOrder { get; set; }
 }

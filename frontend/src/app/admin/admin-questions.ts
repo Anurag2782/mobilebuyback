@@ -29,6 +29,15 @@ type Editor = { kind: 'question'; q: QuestionAdmin | null } | { kind: 'option'; 
             <label class="field"><span class="field__label">Answer type</span><select class="input" formControlName="selectionType"><option value="Single">Pick one answer</option><option value="Multiple">Pick several answers</option></select></label>
             <label class="field"><span class="field__label">Display order</span><input class="input" type="number" min="0" max="10000" formControlName="sortOrder" /></label>
           </div>
+          <label class="field"><span class="field__label">Ask this only when the answer is… <span class="muted">(follow-up question)</span></span>
+            <select class="input" formControlName="showWhenOptionId">
+              <option [ngValue]="null">Always ask it</option>
+              @for (p of questions(); track p.id) {
+                @if (p.id !== ed.q?.id) { @for (o of p.options; track o.id) { <option [ngValue]="o.id">{{ p.text }} → {{ o.label }}</option> } }
+              }
+            </select></label>
+          <label class="field"><span class="field__label">Only for models whose name contains <span class="muted">(e.g. Fold, Flip; empty = all models)</span></span>
+            <input class="input" formControlName="modelKeywords" maxlength="200" /></label>
           <label class="inline-check"><input type="checkbox" formControlName="isRequired" /> Customers must answer</label>
           <label class="inline-check"><input type="checkbox" formControlName="isActive" /> Show this question to customers</label>
           <div class="actions"><button class="btn btn--primary" type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save question' }}</button><button class="btn btn--ghost" type="button" (click)="editor.set(null)">Cancel</button></div>
@@ -56,7 +65,7 @@ type Editor = { kind: 'question'; q: QuestionAdmin | null } | { kind: 'option'; 
         @for (q of questions(); track q.id) {
           <section class="card qcard" [class.off]="!q.isActive">
             <div class="head-row"><div><h3>{{ q.text }}</h3>
-              <span class="muted small">{{ q.category }} · {{ q.selectionType === 'Single' ? 'pick one' : 'pick several' }} · {{ q.isRequired ? 'required' : 'optional' }} · {{ q.isActive ? 'shown' : 'hidden' }}</span></div>
+              <span class="muted small">{{ q.category }} · {{ q.selectionType === 'Single' ? 'pick one' : 'pick several' }} · {{ q.isRequired ? 'required' : 'optional' }} · {{ q.isActive ? 'shown' : 'hidden' }}{{ q.showWhenOptionId ? ' · follow-up' : '' }}</span></div>
               <div class="actions"><button type="button" class="btn btn--secondary btn--sm" (click)="editQuestion(q)">Edit question</button>
                 <button type="button" class="btn btn--secondary btn--sm" (click)="newOption(q)">Add answer</button></div></div>
             <ul>
@@ -88,6 +97,8 @@ export class AdminQuestions implements OnInit {
     isRequired: new FormControl(true, { nonNullable: true }),
     isActive: new FormControl(true, { nonNullable: true }),
     sortOrder: new FormControl(0, { nonNullable: true }),
+    showWhenOptionId: new FormControl<number | null>(null),
+    modelKeywords: new FormControl('', { nonNullable: true }),
   });
   protected readonly oForm = new FormGroup({
     label: new FormControl('', { nonNullable: true, validators: [Validators.required, notBlank, Validators.maxLength(200)] }),
@@ -106,8 +117,8 @@ export class AdminQuestions implements OnInit {
     });
   }
 
-  protected newQuestion(): void { this.message.set(''); this.qForm.reset({ text: '', helpText: '', category: 'Other', selectionType: 'Single', isRequired: true, isActive: true, sortOrder: this.questions().length + 1 }); this.editor.set({ kind: 'question', q: null }); }
-  protected editQuestion(q: QuestionAdmin): void { this.message.set(''); this.qForm.reset({ text: q.text, helpText: q.helpText ?? '', category: q.category, selectionType: q.selectionType, isRequired: q.isRequired, isActive: q.isActive, sortOrder: q.sortOrder }); this.editor.set({ kind: 'question', q }); }
+  protected newQuestion(): void { this.message.set(''); this.qForm.reset({ text: '', helpText: '', category: 'Other', selectionType: 'Single', isRequired: true, isActive: true, sortOrder: this.questions().length + 1, showWhenOptionId: null, modelKeywords: '' }); this.editor.set({ kind: 'question', q: null }); }
+  protected editQuestion(q: QuestionAdmin): void { this.message.set(''); this.qForm.reset({ text: q.text, helpText: q.helpText ?? '', category: q.category, selectionType: q.selectionType, isRequired: q.isRequired, isActive: q.isActive, sortOrder: q.sortOrder, showWhenOptionId: q.showWhenOptionId ?? null, modelKeywords: q.modelKeywords ?? '' }); this.editor.set({ kind: 'question', q }); }
   protected newOption(q: QuestionAdmin): void { this.message.set(''); this.oForm.reset({ label: '', description: '', isActive: true, sortOrder: q.options.length + 1 }); this.editor.set({ kind: 'option', q, o: null }); }
   protected editOption(q: QuestionAdmin, o: OptionAdmin): void { this.message.set(''); this.oForm.reset({ label: o.label, description: o.description ?? '', isActive: o.isActive, sortOrder: o.sortOrder }); this.editor.set({ kind: 'option', q, o }); }
 

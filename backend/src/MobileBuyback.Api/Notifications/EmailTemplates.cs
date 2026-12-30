@@ -20,6 +20,10 @@ public static class EmailTemplates
         Wrap(shop, $"<p>Your code to find your buyback request is:</p><p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">{E(code)}</p><p>It works for {minutes} minutes. If you did not ask for it, ignore this email.</p>"),
         $"Your {shop} code is {code}. It works for {minutes} minutes. If you did not ask for it, ignore this email.");
 
+    public static EmailMessage ActionCode(string to, string shop, string code, string what) => new(to, $"{code} is your {shop} code",
+        Wrap(shop, $"<p>Give this code to our staff only to {E(what)}:</p><p style=\"font-size:32px;letter-spacing:6px;font-weight:bold\">{E(code)}</p><p>It works for 10 minutes. If you did not expect it, do not share it.</p>"),
+        $"Your {shop} code is {code}. Give it to our staff only to {what}. It works for 10 minutes.");
+
     public static EmailMessage RequestReceived(string to, string shop, string reference, string device, string? trackUrl) => new(to, $"Your request {reference} was received",
         Wrap(shop, $"<p>Thank you. We received your request to sell your <strong>{E(device)}</strong>.</p><p>Your reference number: <strong style=\"font-size:20px\">{E(reference)}</strong></p>" +
             "<p>Keep this email. You need the reference number and your mobile number to track your request.</p>" +

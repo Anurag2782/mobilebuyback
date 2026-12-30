@@ -41,7 +41,7 @@ describe('AdminLogin', () => {
     const { el, fixture } = await setup(vi.fn());
     (el.querySelector('.forgot') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(el.textContent).toContain('contact your shop administrator');
+    expect(el.textContent).toContain('contact your store administrator');
     expect(el.textContent).toContain('Pickup agents page');
     expect(el.textContent).not.toContain('reset-admin-password.sh');
   });

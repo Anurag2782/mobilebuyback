@@ -5,7 +5,7 @@ import { AdminManagementApi } from './admin-management-api';
 import { AdminVariants } from './admin-variants';
 import { DeviceAdmin, VariantAdmin } from './management.models';
 
-const device: DeviceAdmin = { id: 5, brandId: 1, brandName: 'Apple', name: 'iPhone 13', slug: 'iphone-13', releaseYear: 2021, description: null, isActive: true, variantCount: 2 };
+const device: DeviceAdmin = { id: 5, brandId: 1, brandName: 'Apple', name: 'iPhone 13', slug: 'iphone-13', releaseYear: 2021, description: null, isActive: true, variantCount: 2, imageUrl: null };
 const variant = (o: Partial<VariantAdmin> = {}): VariantAdmin => ({ id: 9, deviceModelId: 5, modelName: 'iPhone 13', brandName: 'Apple', ramGb: 4, storageGb: 128, baseBuybackValue: 30000, baseValueUpdatedAt: '2026-06-01T10:00:00Z', isActive: true, ...o });
 
 async function setup(variants: VariantAdmin[], extra: Record<string, unknown> = {}) {

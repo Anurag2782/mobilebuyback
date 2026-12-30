@@ -12,5 +12,36 @@ server {
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
+    # Brand and model pictures: a page shows many at once, so they are not rate limited.
+    location ~ ^/api/(brands|devices)/[0-9]+/image$ {
+        proxy_pass http://api:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    # Picture uploads by the owner (up to 2 MB).
+    location ~ ^/api/admin/(brands|devices)/[0-9]+/image$ {
+        client_max_body_size 3m;
+        proxy_pass http://api:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Without these larger limits, photo uploads fail on an HTTP (staging) site.
+    location = /api/buyback-requests {
+        client_max_body_size 28m;
+        proxy_pass http://api:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location ~ ^/api/(admin/buyback-requests|agent/pickups)/[0-9]+/inspection/photos$ {
+        client_max_body_size 8m;
+        proxy_pass http://api:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
     location / { root /usr/share/nginx/html; try_files $uri $uri/ /index.html; }
 }

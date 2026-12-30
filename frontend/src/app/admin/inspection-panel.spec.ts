@@ -5,13 +5,13 @@ import { InspectionPanel } from './inspection-panel';
 import { Inspection } from './management.models';
 
 const make = (o: Partial<Inspection> = {}): Inspection => ({
-  requestId: 7, reference: 'MB-1', requestStatus: 'UnderReview', canEdit: true, missingRequired: [], completedAt: null, completedByName: null, changes: [], preview: null,
+  canEditId: false, requestId: 7, reference: 'MB-1', requestStatus: 'UnderReview', canEdit: true, missingRequired: [], completedAt: null, completedByName: null, changes: [], preview: null,
   evidence: { requirements: { phonePhotosRequired: true, minPhonePhotos: 2, maxPhonePhotos: 8, idTypeRequired: true, idNumberRequired: true, idPhotoRequired: true, maxIdPhotos: 2, idTypes: ['Aadhaar', 'PAN', 'Other'], agentCanBuy: true, agentMaxOffer: null, agentReopenHours: 24 },
     phonePhotos: [], idPhotos: [], idType: null, idNumber: null, idRecordedByName: null, idRecordedAt: null },
   questions: [
-    { id: 1, text: 'Screen?', helpText: null, selectionType: 'Single', isRequired: true, options: [{ id: 10, label: 'Perfect' }, { id: 11, label: 'Cracked' }],
+    { id: 1, text: 'Screen?', helpText: null, selectionType: 'Single', showWhenOptionId: null, isRequired: true, options: [{ id: 10, label: 'Perfect' }, { id: 11, label: 'Cracked' }],
       selectedOptionIds: [10], setBy: 'Customer', setByName: 'Asha', customerOptionIds: [10] },
-    { id: 2, text: 'IMEI matches?', helpText: null, selectionType: 'Single', isRequired: true, options: [{ id: 20, label: 'Yes' }, { id: 21, label: 'No' }],
+    { id: 2, text: 'IMEI matches?', helpText: null, selectionType: 'Single', showWhenOptionId: null, isRequired: true, options: [{ id: 20, label: 'Yes' }, { id: 21, label: 'No' }],
       selectedOptionIds: [], setBy: null, setByName: null, customerOptionIds: [] },
   ], ...o,
 });

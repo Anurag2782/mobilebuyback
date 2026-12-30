@@ -14,7 +14,7 @@ import { AdminAuth } from './admin-auth';
       <section class="auth__brand">
         <div class="logo"><img class="logo__image logo__image--wordmark" src="/logo3.webp" [alt]="site.shopName + ' - Buy, sell, trade, recycle'" /></div>
         <div>
-          <h2>Shop admin</h2>
+          <h2>Store admin</h2>
           <p>Review buyback requests, make offers, confirm pickups and keep your prices up to date.</p>
           <ul>
             <li><span class="ico"><app-icon name="inbox" [size]="18" /></span> Manage customer requests</li>
@@ -31,7 +31,7 @@ import { AdminAuth } from './admin-auth';
           <p class="muted">Sign in to your admin account.</p>
           <label class="field">
             <span class="field__label">Email</span>
-            <span class="inputwrap"><app-icon class="lead" name="mail" [size]="18" /><input class="input" type="email" formControlName="email" autocomplete="username" placeholder="you@shop.com" /></span>
+            <span class="inputwrap"><app-icon class="lead" name="mail" [size]="18" /><input class="input" type="email" formControlName="email" autocomplete="username" placeholder="you@store.com" /></span>
             @if (invalid('email')) { <span class="field__error" role="alert">Enter your email address.</span> }
           </label>
           <label class="field">
@@ -45,7 +45,7 @@ import { AdminAuth } from './admin-auth';
           @if (forgot()) {
             <div class="banner banner--info">
               <strong>Need a password reset?</strong>
-              <p>Pickup agents: contact your shop administrator. They can set a new password for you from the Pickup agents page.</p>
+              <p>Pickup agents: contact your store administrator. They can set a new password for you from the Pickup agents page.</p>
               <p class="small">If you manage this website and have forgotten your admin password, contact the person with server access. Details are in the Admin guide.</p>
             </div>
           }

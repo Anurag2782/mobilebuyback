@@ -66,6 +66,19 @@ public static class ContractShapes
         [typeof(AgentSaleDto)] = "AgentSale", [typeof(SendTestEmailRequest)] = "SendTestEmail", [typeof(EmailTestResultDto)] = "EmailTestResult",
         [typeof(ReopenRequest)] = "ReopenRequest",
 
+        [typeof(MobileBuyback.Api.Controllers.ApiCatalogueRequest)] = "ApiCatalogueRequest", [typeof(MobileBuyback.Api.Controllers.ApiCataloguePreviewResponse)] = "ApiCataloguePreview",
+
+        [typeof(StaffProfileDto)] = "StaffProfile", [typeof(SaveStaffProfileRequest)] = "SaveStaffProfile", [typeof(OtpSettingDto)] = "OtpSetting",
+        [typeof(SaveOtpSettingRequest)] = "SaveOtpSetting", [typeof(OtpSentDto)] = "OtpSent", [typeof(VerifyOtpRequest)] = "VerifyOtp",
+        [typeof(SaleChecksDto)] = "SaleChecks", [typeof(PayeeDto)] = "Payee", [typeof(SavePayeeRequest)] = "SavePayee",
+
+        [typeof(ReportAnswerDto)] = "ReportAnswer", [typeof(CustomerReportDto)] = "CustomerReport", [typeof(ReportLookupRequest)] = "ReportLookup",
+        [typeof(SaveImeiRequest)] = "SaveImei", [typeof(ImeiDto)] = "Imei", [typeof(CloseLeadRequest)] = "CloseLead",
+        [typeof(EnquiryRequest)] = "EnquiryRequest", [typeof(EnquiryDto)] = "Enquiry",
+
+        // pictures for brands and models
+        [typeof(SiteConfigDto)] = "SiteConfig", [typeof(SiteSettingsDto)] = "SiteSettings", [typeof(CatalogueImageDto)] = "CatalogueImage",
+
     };
 
     public static SortedDictionary<string, SortedDictionary<string, string>> Build()
@@ -97,6 +110,7 @@ public static class ContractShapes
         if (t == typeof(bool)) return "boolean";
         if (t == typeof(string) || t == typeof(DateTime) || t == typeof(DateTimeOffset)) return "string";
         if (t.IsEnum) return "enum";
+        if (t.IsArray) return "array:" + Classify(t.GetElementType()!, owner, prop);
         if (t == typeof(int) || t == typeof(long) || t == typeof(decimal) || t == typeof(double) || t == typeof(short)) return "number";
         if (Map.TryGetValue(t, out var ts)) return "object:" + ts;
         if (t.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(t))

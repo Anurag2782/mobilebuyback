@@ -1,9 +1,15 @@
 // These types mirror the backend DTOs (backend/src/MobileBuyback.Api/Dtos/PublicDtos.cs).
-export interface Brand { id: number; name: string; slug: string; }
+export interface Brand { id: number; name: string; slug: string; imageUrl: string | null; }
+
+/** Pictures next to brands and models: none, built-in artwork, or the owner's uploads. */
+export type CatalogueImageMode = 'None' | 'Static' | 'Uploaded';
+export interface SiteConfig { imageMode: CatalogueImageMode; }
+export interface SiteSettings { imageMode: CatalogueImageMode; }
+export interface CatalogueImage { imageUrl: string | null; }
 
 export interface Device {
   id: number; brandId: number; brandName: string; name: string; slug: string;
-  releaseYear: number | null; description: string | null;
+  releaseYear: number | null; description: string | null; imageUrl: string | null;
 }
 
 export interface Variant { id: number; ramGb: number; storageGb: number; label: string; }
@@ -15,7 +21,7 @@ export type QuestionCategory = 'Screen' | 'Body' | 'Battery' | 'Functionality' |
 
 export interface Question {
   id: number; code: string; text: string; helpText: string | null; category: QuestionCategory;
-  selectionType: SelectionType; isRequired: boolean; options: QuestionOption[];
+  selectionType: SelectionType; isRequired: boolean; options: QuestionOption[]; showWhenOptionId: number | null; modelKeywords: string | null;
 }
 
 export type QuoteOutcome = 'Estimated' | 'ManualReviewRequired' | 'Ineligible';
@@ -37,7 +43,7 @@ export interface PickupTracking { status: PickupStatus; when: string; addressLin
 export interface Tracking {
   reference: string; device: string; status: RequestStatus; statusTitle: string; statusMessage: string; estimatedAmount: number;
   finalOfferAmount: number | null; finalOfferReason: string | null; totalPaid: number; createdAt: string; steps: TrackingStep[];
-  pickup: PickupTracking | null; shopName: string; shopPhone: string; shopAddress: string;
+  pickup: PickupTracking | null; shopName: string; shopPhone: string; shopAddress: string; people: StaffProfile[];
 }
 export type PickupStatus = 'Requested' | 'Confirmed' | 'Completed' | 'Cancelled';
 export interface PincodeCheck { pincode: string; serviceable: boolean; area: string | null; message: string; }
@@ -48,7 +54,8 @@ export interface PickupRequest { addressLine: string; landmark: string | null; p
 export interface PickupSummary { date: string; slotLabel: string; addressLine: string; pincode: string; status: PickupStatus; }
 
 export interface SubmitPayload {
-  customerName: string; mobile: string; email: string; city: string; variantId: number;
+  payee?: SavePayee | null;
+  customerName: string; mobile: string; email: string | null; city: string; variantId: number;
   optionIds: number[]; expectedEstimate: number | null; consentAccepted: boolean; pickup: PickupRequest | null;
 }
 
@@ -79,3 +86,25 @@ export interface RecoverStartResult { message: string; }
 export interface RecoveredRequest { reference: string; device: string; status: RequestStatus; createdAt: string; hasBill: boolean; }
 export interface RecoverVerifyResult { mobile: string; requests: RecoveredRequest[]; }
 
+
+export interface StaffProfile { id: number; name: string; role: string; staffCode: string | null; photo: string | null; }
+export interface SaveStaffProfile { name: string | null; staffCode: string | null; }
+export interface OtpSetting { required: boolean; channel: string; }
+export interface SaveOtpSetting { required: boolean; }
+export interface OtpSent { channel: string; sentTo: string; }
+export interface VerifyOtp { code: string | null; }
+export interface SaleChecks { otpRequired: boolean; arrivalVerified: boolean; paymentVerified: boolean; idComplete: boolean; missingId: string[]; }
+export interface Payee { method: 'Cash' | 'Upi' | 'BankTransfer' | 'Other' | null; name: string | null; upiId: string | null; accountNumber: string | null; ifsc: string | null; remaining: number; upiLink: string | null; }
+export interface SavePayee { method: 'Cash' | 'Upi' | 'BankTransfer' | 'Other'; name: string | null; upiId: string | null; accountNumber: string | null; ifsc: string | null; }
+
+export interface ReportAnswer { question: string; answer: string; }
+export interface CustomerReport {
+  reference: string; createdAt: string; device: string; customerName: string; mobile: string | null; email: string | null; city: string; imei: string | null;
+  answers: ReportAnswer[]; estimate: number; photoCount: number; pickupAddress: string | null; payment: string | null;
+}
+export interface ReportLookup { reference: string | null; mobile: string | null; }
+export interface SaveImei { imei: string | null; }
+export interface Imei { imei: string | null; }
+export interface CloseLead { status: 'Completed' | 'Cancelled'; reason: string | null; }
+export interface EnquiryRequest { type: string | null; name: string | null; mobile: string | null; email: string | null; city: string | null; message: string | null; }
+export interface Enquiry { id: number; type: string; name: string; mobile: string; email: string | null; city: string; message: string; createdAt: string; handled: boolean; }

@@ -32,12 +32,24 @@ public class BuybackRequest : BaseEntity
     /// <summary>Set the first time the customer's answers were copied into RequestAnswers. Stops them being copied again after someone clears one.</summary>
     public DateTime? InspectionStartedAt { get; set; }
     public DateTime? InspectionCompletedAt { get; set; }
+    /// <summary>Set the first time an inspection is completed and never cleared: from then on agents no longer see the customer's number.</summary>
+    public DateTime? FirstInspectedAt { get; set; }
+    // where the customer wants to be paid
+    public PaymentMethod? PayeeMethod { get; set; }
+    public string? PayeeName { get; set; }
+    public string? PayeeUpiId { get; set; }
+    public string? PayeeAccount { get; set; }
+    public string? PayeeIfsc { get; set; }
     public int? InspectionByAdminId { get; set; }
     public string? InspectionByName { get; set; }
     /// <summary>Value recalculated from the inspected answers (null = no price, e.g. ineligible).</summary>
     public decimal? InspectedAmount { get; set; }
     public QuoteOutcome? InspectionOutcome { get; set; }
     public string? InspectionAnswersJson { get; set; }
+    public string? Imei { get; set; }
+    // set when the owner closes a request by hand
+    public DateTime? ClosedManuallyAt { get; set; }
+    public string? ClosedManuallyBy { get; set; }
     public string? InspectionRulesJson { get; set; }
 
     // ----- identity of the seller, recorded at inspection (the photos are in InspectionPhotos) -----

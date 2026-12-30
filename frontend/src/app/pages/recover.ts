@@ -55,7 +55,7 @@ import { indianMobile } from '../core/validators';
         <p class="muted small">Write the reference number down or take a screenshot.</p>
       }
 
-      <p class="muted small">No email arrived, or you gave no email address? Please call the shop and quote your name and mobile number. <a routerLink="/track">Back to Track request</a></p>
+      <p class="muted small">No email arrived, or you gave no email address? Please call the store and quote your name and mobile number. <a routerLink="/track">Back to Track request</a></p>
     </div>
   `,
 })

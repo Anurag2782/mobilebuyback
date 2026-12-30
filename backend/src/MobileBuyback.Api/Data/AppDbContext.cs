@@ -8,6 +8,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
     public DbSet<Brand> Brands => Set<Brand>();
+    public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+    public DbSet<OtpChallenge> OtpChallenges => Set<OtpChallenge>();
+    public DbSet<Enquiry> Enquiries => Set<Enquiry>();
     public DbSet<DeviceModel> DeviceModels => Set<DeviceModel>();
     public DbSet<DeviceVariant> DeviceVariants => Set<DeviceVariant>();
     public DbSet<ConditionQuestion> ConditionQuestions => Set<ConditionQuestion>();
@@ -48,6 +51,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         cb.Properties<AssignmentStatus>().HaveConversion<string>().HaveMaxLength(30);
         cb.Properties<ChangeSource>().HaveConversion<string>().HaveMaxLength(30);
         cb.Properties<EvidenceKind>().HaveConversion<string>().HaveMaxLength(30);
+        cb.Properties<CatalogueImageMode>().HaveConversion<string>().HaveMaxLength(30);
+        cb.Properties<OtpPurpose>().HaveConversion<string>().HaveMaxLength(20);
     }
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -261,6 +266,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.SetByName).HasMaxLength(100).IsRequired();
             e.HasOne(x => x.BuybackRequest).WithMany(x => x.Answers).HasForeignKey(x => x.BuybackRequestId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.BuybackRequestId, x.ConditionQuestionId, x.ConditionOptionId }).IsUnique();
+        });
+
+        b.Entity<Brand>().Property(x => x.ImageFile).HasMaxLength(80);
+        b.Entity<DeviceModel>().Property(x => x.ImageFile).HasMaxLength(80);
+        b.Entity<RecoveryCode>().Property(x => x.Email).HasMaxLength(200);
+
+        b.Entity<AdminUser>(e => { e.Property(x => x.StaffCode).HasMaxLength(30); e.Property(x => x.PhotoFile).HasMaxLength(80); });
+        b.Entity<BuybackRequest>(e =>
+        {
+            e.Property(x => x.PayeeName).HasMaxLength(100); e.Property(x => x.PayeeUpiId).HasMaxLength(100);
+            e.Property(x => x.PayeeAccount).HasMaxLength(20); e.Property(x => x.PayeeIfsc).HasMaxLength(11);
+        });
+        b.Entity<OtpChallenge>(e =>
+        {
+            e.Property(x => x.CodeHash).HasMaxLength(100); e.Property(x => x.Amount).HasPrecision(12, 2);
+            e.HasIndex(x => new { x.BuybackRequestId, x.Purpose });
+            e.HasOne<BuybackRequest>().WithMany().HasForeignKey(x => x.BuybackRequestId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<BuybackRequest>(e => { e.Property(x => x.Imei).HasMaxLength(15); e.Property(x => x.ClosedManuallyBy).HasMaxLength(100); });
+        b.Entity<ConditionQuestion>().Property(x => x.ModelKeywords).HasMaxLength(200);
+        b.Entity<Enquiry>(e =>
+        {
+            e.Property(x => x.Type).HasMaxLength(20); e.Property(x => x.Name).HasMaxLength(100); e.Property(x => x.Mobile).HasMaxLength(15);
+            e.Property(x => x.Email).HasMaxLength(200); e.Property(x => x.City).HasMaxLength(100); e.Property(x => x.Message).HasMaxLength(1000);
         });
 
         b.Entity<AnswerChangeLog>(e =>

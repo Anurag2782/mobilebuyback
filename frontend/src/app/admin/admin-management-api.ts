@@ -1,3 +1,4 @@
+import { CatalogueImage, SiteSettings } from '../core/api.models';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -128,6 +129,10 @@ export class AdminManagementApi {
   agentSaleBill(id: number, email: string | null): Observable<AgentSale> { return this.http.post<AgentSale>(`/api/agent/pickups/${id}/sale/bill`, { email }); }
 
   // ----- email check -----
+  siteSettings(): Observable<SiteSettings> { return this.http.get<SiteSettings>(`${this.base}/site-settings`); }
+  saveSiteSettings(s: SiteSettings): Observable<SiteSettings> { return this.http.put<SiteSettings>(`${this.base}/site-settings`, s); }
+  setPicture(kind: 'brands' | 'devices', id: number, file: File): Observable<CatalogueImage> { return this.http.put<CatalogueImage>(`${this.base}/${kind}/${id}/image`, this.form(file)); }
+  removePicture(kind: 'brands' | 'devices', id: number): Observable<CatalogueImage> { return this.http.delete<CatalogueImage>(`${this.base}/${kind}/${id}/image`); }
   sendTestEmail(to: string): Observable<EmailTestResult> { return this.http.post<EmailTestResult>(`${this.base}/email/test`, { to }); }
 
   // ----- bill -----

@@ -6,6 +6,8 @@ public class Brand : BaseEntity
     public string Slug { get; set; } = "";
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }
+    /// <summary>Stored file name of the uploaded picture (null = none).</summary>
+    public string? ImageFile { get; set; }
     public List<DeviceModel> Models { get; set; } = new();
 }
 
@@ -18,6 +20,7 @@ public class DeviceModel : BaseEntity
     public int? ReleaseYear { get; set; }
     public string? Description { get; set; }
     public bool IsActive { get; set; } = true;
+    public string? ImageFile { get; set; }
     public List<DeviceVariant> Variants { get; set; } = new();
 }
 

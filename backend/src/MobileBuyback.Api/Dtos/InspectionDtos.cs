@@ -9,7 +9,7 @@ public record InspectionQuestionDto(
     int Id, string Text, string? HelpText, SelectionType SelectionType, bool IsRequired,
     IReadOnlyList<InspectionOptionDto> Options,
     IReadOnlyList<int> SelectedOptionIds, ChangeSource? SetBy, string? SetByName,
-    IReadOnlyList<int> CustomerOptionIds);
+    IReadOnlyList<int> CustomerOptionIds, int? ShowWhenOptionId);
 
 public record AnswerChangeDto(int Id, string Question, string PreviousAnswer, ChangeSource? PreviousSetBy, string? PreviousSetByName,
     string NewAnswer, ChangeSource ChangedBy, string ChangedByName, string? Reason, DateTime At);
@@ -31,7 +31,7 @@ public record InspectionEvidenceDto(InspectionRequirementsDto Requirements, IRea
 public record InspectionDto(int RequestId, string Reference, RequestStatus RequestStatus, bool CanEdit,
     IReadOnlyList<InspectionQuestionDto> Questions, IReadOnlyList<string> MissingRequired,
     DateTime? CompletedAt, string? CompletedByName, IReadOnlyList<AnswerChangeDto> Changes, InspectionPreviewDto? Preview,
-    InspectionEvidenceDto Evidence);
+    InspectionEvidenceDto Evidence, bool CanEditId);
 
 public class AnswerInput
 {
